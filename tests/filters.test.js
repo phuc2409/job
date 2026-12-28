@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildPublicData } from '../pipeline/publish.js';
 import { applyFilters, countActive, countWith, defaultFilters, suggestChanges } from '../shared/filters.js';
-import { describePlaces, formatDeadline, formatExperience, formatPosted, formatSalary, formatSalaryApprox } from '../shared/format.js';
+import {
+  describePlaces, formatDeadline, formatExperience, formatFirstSeen, formatPosted, formatSalary, formatSalaryApprox,
+} from '../shared/format.js';
 import { config, NOW, record, storeWith, TODAY } from './helpers.js';
 
 const at = (region) => [{ ward: '', region, address: '' }];
@@ -78,6 +80,8 @@ test('cách hiển thị lương, kinh nghiệm, ngày', () => {
   assert.equal(formatExperience({ min: 0, max: 0 }), 'Không cần kinh nghiệm');
   assert.equal(formatPosted('2026-12-27', TODAY), 'Hôm qua');
   assert.equal(formatPosted('2026-10-07', TODAY), '07/10');
+  assert.equal(formatFirstSeen(TODAY, TODAY), 'Thấy từ hôm nay');
+  assert.equal(formatFirstSeen('2026-12-23', TODAY), 'Thấy từ 5 ngày trước');
   assert.deepEqual(formatDeadline('2026-12-30', TODAY), { text: 'Còn 2 ngày', urgent: true });
   assert.deepEqual(formatDeadline('2027-01-20', TODAY), { text: 'Hạn 20/01', urgent: false });
 });

@@ -14,7 +14,7 @@ describe('xếp loại theo config/categories.js', { skip: rules.length < 2 && '
       'Senior Mobile Native Developer (iOS/Android)',
       'Middle Frontend Engineer (Flutter / Android)',
       'LẬP TRÌNH VIÊN ANDROID',
-      'Kotlin Backend Engineer',
+      'Senior Mobile Developer (Swift/Kotlin)',
     ]) assert.equal(verdict(title, 'android'), 'core', title);
   });
 
@@ -28,6 +28,19 @@ describe('xếp loại theo config/categories.js', { skip: rules.length < 2 && '
       'Mobile App Engineer',
       'Mobile Team Lead',
     ]) assert.equal(verdict(title, 'android', ['Kotlin']), 'core', title);
+  });
+
+  test('Android: Kotlin trong tên việc chưa đủ, vì backend cũng dùng Kotlin', () => {
+    // Ba tên đầu là tin thật lấy từ Google Jobs.
+    for (const [title, skills] of [
+      ['Backend Developer (Java/Kotlin + SpringBoot)', ['Kotlin', 'Java', 'REST API', 'CI/CD', 'Git']],
+      ['Principal Java/Kotlin Engineer Banking/SaaS', ['Kotlin', 'Java', 'CI/CD']],
+      ['Kỹ Sư Phần Mềm Full-Stack Senior Chuyên Môn Kotlin', ['Kotlin', 'CI/CD', 'React Native']],
+      ['Kotlin Developer', ['Kotlin']],
+    ]) assert.equal(verdict(title, 'android', skills), 'related', title);
+    assert.equal(verdict('Kotlin Developer', 'android', ['Kotlin', 'Jetpack Compose']), 'core');
+    assert.equal(verdict('Mobile Developer (Kotlin)', 'android', ['Kotlin']), 'core');
+    assert.equal(verdict('Senior/ Principal Android Engineer Kotlin', 'android', ['Kotlin']), 'core');
   });
 
   test('Android: liên quan, hạ bậc và bỏ qua', () => {

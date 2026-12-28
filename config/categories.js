@@ -18,7 +18,7 @@
  *               related   Có từ này là việc liên quan.
  *               exclude   Có từ này thì bỏ qua, dù khớp ở trên.
  *               generic   (tuỳ chọn) Tên chung chung: đúng mảng nếu tin có nhắc một kỹ năng
- *                         trong proofSkills, không thì xếp vào liên quan.
+ *                         trong proofSkills, khác với chính tên đó. Không thì xếp vào liên quan.
  *               demote    (tuỳ chọn) Có từ này thì chỉ xếp vào liên quan, dù khớp core.
  *   skills    Các kỹ năng cần nhận ra trong tin, dùng cho nhãn và thống kê. Viết chuỗi,
  *             hoặc { name, aliases } nếu có nhiều cách viết.
@@ -34,8 +34,10 @@ export const categories = [
       related: ['mobile developer', 'lập trình mobile', 'flutter', 'react native', 'ios developer'],
     },
     titles: {
-      core: ['android', 'kotlin', 'jetpack compose'],
+      core: ['android', 'jetpack compose', 'kotlin swift', 'swift kotlin', 'kotlin multiplatform'],
       generic: [
+        // Kotlin còn được dùng nhiều để viết backend.
+        'kotlin',
         'mobile app',
         'mobile apps',
         'app mobile',

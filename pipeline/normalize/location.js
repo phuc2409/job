@@ -138,6 +138,9 @@ export function placeLabel(place) {
   const region = squish(place.region);
   if (ward && region) return normalize(ward) === normalize(region) ? region : `${ward}, ${region}`;
   if (region) return region;
-  const address = squish(place.address).replace(/,\s*(việt nam|viet nam|vietnam|vn)\.?$/i, '');
+  const address = squish(place.address)
+    // Google ghi thêm "(+1 vị trí khác)" khi một việc tuyển ở nhiều nơi.
+    .replace(/\s*\(\+\d+[^)]*\)/, '')
+    .replace(/,\s*(việt nam|viet nam|vietnam|vn)\.?$/i, '');
   return address.length > 60 ? `${address.slice(0, 57).trimEnd()}…` : address;
 }

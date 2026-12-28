@@ -86,5 +86,7 @@ test('nhãn địa điểm trên thẻ tin', () => {
   assert.equal(placeLabel({ region: 'Hà Nội', address: '54 Liễu Giai' }), 'Hà Nội');
   assert.equal(placeLabel({ address: 'Cầu Giấy, Hà Nội, Việt Nam' }), 'Cầu Giấy, Hà Nội');
   assert.equal(placeLabel({ address: 'Hanoi, Vietnam' }), 'Hanoi');
+  assert.equal(placeLabel({ address: 'Hà Nội (+1 vị trí khác)' }), 'Hà Nội');
+  assert.equal(placeLabel({ address: 'Cầu Giấy, Hà Nội, Việt Nam (+2 vị trí khác)' }), 'Cầu Giấy, Hà Nội');
   assert.ok(placeLabel({ address: 'x'.repeat(100) }).length <= 60);
 });

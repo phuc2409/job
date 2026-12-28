@@ -1,4 +1,4 @@
-import { phraseFinder, toPhrase } from '../shared/text.js';
+import { normalize, phraseFinder, toPhrase } from '../shared/text.js';
 
 /** Xếp tin vào các mảng trong config/categories.js: 'core' là đúng mảng, 'related' là liên quan. */
 export function createClassifier(categories) {
@@ -11,7 +11,7 @@ export function createClassifier(categories) {
       related: words('related'),
       demote: words('demote'),
       exclude: words('exclude'),
-      proof: new Set(category.proofSkills ?? []),
+      proof: new Map((category.proofSkills ?? []).map((name) => [name, normalize(name)])),
     };
   });
 
@@ -28,11 +28,11 @@ export function createClassifier(categories) {
     if (has(rule.exclude)) return null;
     if (has(rule.core)) return has(rule.demote) ? 'related' : 'core';
     if (has(rule.related)) return 'related';
-    if (has(rule.generic)) {
-      const proven = skillNames.some((name) => rule.proof.has(name));
-      return proven && !has(rule.demote) ? 'core' : 'related';
-    }
-    return null;
+    const generic = rule.generic.filter(found);
+    if (!generic.length) return null;
+    // Kỹ năng làm chứng phải khác chính cụm từ đó: tên việc "Java/Kotlin Engineer" thì chữ Kotlin chưa nói thêm được gì.
+    const proven = generic.some((phrase) => skillNames.some((name) => rule.proof.has(name) && rule.proof.get(name) !== phrase.plain));
+    return proven && !has(rule.demote) ? 'core' : 'related';
   }
 
   return {

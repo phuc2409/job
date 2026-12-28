@@ -2,7 +2,7 @@ import { ArrowUpRight, Bookmark, Briefcase, CircleCheck, Eye, EyeOff, MapPin } f
 import { config } from '../../config/index.js';
 import { postedOn } from '../../shared/filters.js';
 import {
-  describePlaces, formatDate, formatDeadline, formatExperience, formatPosted, formatSalary, formatSalaryApprox, vnToday,
+  describePlaces, formatDate, formatDeadline, formatExperience, formatFirstSeen, formatPosted, formatSalary, formatSalaryApprox, vnToday,
 } from '../../shared/format.js';
 import { joinVi } from '../../shared/text.js';
 import { categoryIcons } from '../lib/icons.js';
@@ -101,7 +101,9 @@ export function JobCard({ job, today, unseen = false, closed = false }) {
 
       <div className="job-foot">
         <p className="job-meta">
-          <span>{formatPosted(postedOn(job), today)}</span>
+          <span title={job.postedAt ? undefined : 'Tin gốc không ghi ngày đăng'}>
+            {job.postedAt ? formatPosted(job.postedAt, today) : formatFirstSeen(postedOn(job), today)}
+          </span>
           {deadline && <span className={deadline.urgent ? 'is-urgent' : undefined}>{deadline.text}</span>}
           <span>
             {linkName(first)}

@@ -160,6 +160,7 @@ Sau mỗi lần lấy tin, bot gửi một tin nhắn gồm những việc đún
 | Hiện tượng | Cách xử lý |
 |---|---|
 | Lần chạy trên GitHub báo đỏ ở bước `configure-pages` | Chưa bật Pages. Làm bước 3 ở phần GitHub Pages rồi chạy lại. |
+| Trang mất hết màu sắc, chỉ còn chữ | Bạn vừa đổi tên kho hoặc thêm tên miền riêng, nên địa chỉ trang đã khác lúc dựng. Bấm **Run workflow** một lần để dựng lại, rồi tải lại trang bằng Ctrl + F5. |
 | Lần chạy báo đỏ ở bước **Kiểm tra cấu hình** | Mở bước đó ra xem, chỗ sai được ghi bằng tiếng Việt. Trong lúc chờ sửa, trang cũ vẫn chạy bình thường. |
 | Trang không còn tự cập nhật | Vào tab **Actions**. GitHub tự tắt lịch chạy khi kho không có hoạt động nào trong 60 ngày, bấm **Enable workflow** để bật lại. |
 | Một nguồn "Tạm thời không truy cập được" ở trang Giới thiệu | Xem lý do trong tab **Actions**. Thường là nguồn đó chặn máy chủ của GitHub hoặc vừa đổi giao diện. Tin cũ vẫn được giữ trong lúc chờ. |

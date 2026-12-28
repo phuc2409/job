@@ -207,7 +207,7 @@ export function StatsPage({ url }) {
             <PlacesPanel group={group} category={category} />
           </div>
           <p className="page-note">
-            Mức lương và kỹ năng tính trên việc đang tuyển và việc đã đóng trong {stats.windowDays} ngày gần nhất. Một việc đăng ở nhiều trang chỉ tính một lần.
+            Mức lương và kỹ năng tính trên việc đang tuyển và việc đã đóng trong {stats.windowDays} ngày gần nhất. Một việc đăng ở nhiều trang chỉ tính một lần. Tin không ghi ngày đăng thì tính theo ngày trang này thấy lần đầu.
             Lương ở giữa nghĩa là một nửa số việc trả cao hơn mức này, một nửa trả thấp hơn.
           </p>
         </>

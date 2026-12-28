@@ -57,6 +57,9 @@ export function formatPosted(isoDate, today) {
   return formatDate(isoDate, { year: isoDate.slice(0, 4) !== today.slice(0, 4) });
 }
 
+/** Tin gốc không ghi ngày đăng thì nói rõ đây là ngày trang này thấy tin lần đầu. */
+export const formatFirstSeen = (isoDate, today) => `Thấy từ ${formatPosted(isoDate, today).toLowerCase()}`;
+
 /** → { text, urgent } hoặc null khi tin không ghi hạn. */
 export function formatDeadline(isoDate, today) {
   if (!isoDate) return null;
