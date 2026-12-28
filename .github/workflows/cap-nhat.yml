@@ -1,0 +1,88 @@
+name: Cập nhật tin và xuất bản
+
+on:
+  schedule:
+    # Giờ UTC, tương ứng 5:23, 9:23, 13:23 và 17:23 giờ Việt Nam.
+    # Đổi số lần chạy thì sửa cả runsPerDay trong config/site.js.
+    - cron: '23 2,6,10,22 * * *'
+  # Khi bạn đưa thay đổi lên thì chỉ xuất bản lại, không lấy tin.
+  push:
+    branches: [main]
+  # Cho phép bấm "Run workflow" để lấy tin ngay.
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+# Mỗi lúc chỉ có một lần chạy, lần sau chờ lần trước xong.
+concurrency:
+  group: xuat-ban
+  cancel-in-progress: false
+
+jobs:
+  xuat-ban:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Bản mới nhất của nhánh, gồm cả dữ liệu mà lần chạy ngay trước vừa lưu.
+          ref: ${{ github.ref }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/configure-pages@v6
+        id: pages
+      - run: npm ci
+
+      - name: Kiểm tra cấu hình
+        run: npm run check
+
+      - name: Lấy tin mới
+        if: github.event_name != 'push'
+        # Mọi nguồn cùng hỏng hoặc quá lâu thì vẫn xuất bản trang bằng dữ liệu cũ.
+        continue-on-error: true
+        timeout-minutes: 30
+        run: npm run collect
+        env:
+          JOOBLE_API_KEY: ${{ secrets.JOOBLE_API_KEY }}
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+
+      - name: Dựng trang
+        run: npm run build
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      - uses: actions/deploy-pages@v5
+        id: deploy
+
+      - name: Báo việc mới qua Telegram
+        if: github.event_name != 'push'
+        # Telegram hỏng thì vẫn lưu dữ liệu, tin chưa gửi sẽ được gửi ở lần sau.
+        continue-on-error: true
+        run: npm run notify
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+
+      # Chạy sau bước Telegram vì bước đó ghi lại những tin đã gửi.
+      - name: Lưu dữ liệu
+        if: github.event_name != 'push'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data
+          git diff --cached --quiet && exit 0
+          git commit -m 'Cập nhật tin tuyển dụng'
+          git pull --rebase -X theirs origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"

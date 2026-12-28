@@ -1,0 +1,104 @@
+/* Màu, cỡ chữ và khoảng cách chung. Muốn đổi màu cả trang thì chỉ cần sửa ở đây. */
+
+/* Phông có sẵn trên máy, chỉnh cho cùng cỡ với Archivo để chữ không nhảy khi Archivo tải xong. */
+@font-face {
+  font-family: 'Archivo Fallback';
+  src: local('Arial'), local('Roboto');
+  font-weight: 100 599;
+  size-adjust: 97.5%;
+  ascent-override: 90.1%;
+  descent-override: 21.5%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Archivo Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Roboto Bold'), local('Roboto-Bold');
+  font-weight: 600 900;
+  size-adjust: 96.5%;
+  ascent-override: 91%;
+  descent-override: 21.8%;
+  line-gap-override: 0%;
+}
+
+:root {
+  color-scheme: light;
+
+  --bg: #f2f6f6;
+  --surface: #ffffff;
+  --surface-2: #eef4f4;
+  --ink: #10272b;
+  --ink-2: #435a5f;
+  --ink-3: #5c7278;
+  --line: #dbe5e6;
+  --line-2: #789095;
+
+  --brand: #0a6a75;
+  --brand-hover: #085761;
+  --brand-soft: #e1f0f1;
+  --on-brand: #ffffff;
+  --accent: #c2371c;
+  --warn: #8a5200;
+  --warn-soft: #fdf1dc;
+
+  --band: #0a5560;
+  --on-band: #ffffff;
+  --on-band-2: #c3dee1;
+  --band-line: #5d9da7;
+  --band-hover: rgb(255 255 255 / 0.1);
+  --band-accent: #ff9478;
+
+  --chart: #0b7fa0;
+  --chart-muted: #9ccad8;
+  --shadow: 0 8px 28px rgb(9 44 50 / 0.18);
+
+  --font: 'Archivo Variable', 'Archivo Fallback', system-ui, sans-serif;
+  --radius: 12px;
+  --radius-s: 8px;
+  --page: 1160px;
+  --gutter: 20px;
+  --tabbar: 0px;
+  --tap: 40px;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #0d1618;
+  --surface: #142124;
+  --surface-2: #1b2c30;
+  --ink: #e8f0f1;
+  --ink-2: #b0c2c6;
+  --ink-3: #8ea4a9;
+  --line: #24363a;
+  --line-2: #66808a;
+
+  --brand: #5ec3cc;
+  --brand-hover: #7bd2da;
+  --brand-soft: #17363c;
+  --on-brand: #06262b;
+  --accent: #ff8d72;
+  --warn: #f0b75f;
+  --warn-soft: #33280f;
+
+  --band: #0a3941;
+  --on-band-2: #b5d2d6;
+  --band-line: #4d8a94;
+
+  --chart: #2aa5b5;
+  --chart-muted: #1d5f6a;
+  --shadow: 0 8px 28px rgb(0 0 0 / 0.5);
+}
+
+@media (max-width: 719px) {
+  :root {
+    --gutter: 16px;
+    --tabbar: calc(58px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (pointer: coarse) {
+  :root {
+    --tap: 44px;
+  }
+}

@@ -1,0 +1,317 @@
+/* Dải tìm việc: tiêu đề, ô tìm, mảng việc và tuyến địa điểm */
+
+.band {
+  background: var(--band);
+  color: var(--on-band);
+}
+
+.band-grid {
+  display: grid;
+  gap: 20px;
+  padding-block: 10px 20px;
+}
+
+.band-main {
+  display: grid;
+  align-content: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.band h1 {
+  font-size: clamp(21px, 0.6rem + 3.4vw, 32px);
+  letter-spacing: -0.015em;
+}
+
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search input {
+  width: 100%;
+  height: 50px;
+  padding: 0 50px 0 46px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 16.5px;
+}
+
+.search input::placeholder {
+  color: var(--ink-3);
+  opacity: 1;
+}
+
+.search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search input:focus-visible {
+  outline: 3px solid var(--band-accent);
+  outline-offset: 0;
+}
+
+.search-icon {
+  position: absolute;
+  left: 15px;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+
+.search .icon-button {
+  position: absolute;
+  right: 4px;
+}
+
+.search .icon-button:focus-visible {
+  outline-color: var(--brand);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  scrollbar-width: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: var(--tap);
+  padding: 0 14px;
+  border: 1px solid var(--band-line);
+  border-radius: 999px;
+  background: none;
+  color: var(--on-band);
+  font-size: 15.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.chip:hover {
+  background: var(--band-hover);
+}
+
+.chip[aria-pressed='true'] {
+  border-color: var(--on-band);
+  background: var(--on-band);
+  color: #0a4852;
+}
+
+.chip-count {
+  color: var(--on-band-2);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.chip[aria-pressed='true'] .chip-count {
+  color: #3d666d;
+}
+
+/* Tuyến địa điểm */
+
+/* Kéo ra sát mép màn hình để khi có nhiều địa điểm thì thấy ngay là vuốt ngang được. */
+.route {
+  min-width: 0;
+  margin-inline: calc(-1 * var(--gutter));
+  padding-inline: var(--gutter);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* Canh theo đáy để đường nối luôn thẳng hàng, dù có nơi tên dài nên hình to hơn. */
+.stops {
+  display: flex;
+  align-items: flex-end;
+  width: max-content;
+  min-width: 100%;
+}
+
+/* Rộng ít nhất 104px, rộng thêm nếu tên dài hoặc còn chỗ trống. */
+.stops li {
+  flex: 1 0 auto;
+  width: 104px;
+  min-width: min-content;
+}
+
+.stop {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  padding: 6px 2px 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--on-band-2);
+}
+
+.stop:hover {
+  background: var(--band-hover);
+}
+
+.stop:focus-visible {
+  outline-offset: -2px;
+}
+
+.scene {
+  display: block;
+  width: 100%;
+  max-width: 168px;
+  height: auto;
+  color: var(--band-line);
+}
+
+.stop.is-lit .scene {
+  color: var(--on-band-2);
+}
+
+.scene-cargo {
+  fill: none;
+}
+
+.stop.is-lit .scene-cargo {
+  fill: var(--band-accent);
+  stroke: var(--band-accent);
+}
+
+.stop-track {
+  position: relative;
+  width: 100%;
+  height: 24px;
+}
+
+.stop-track::before {
+  position: absolute;
+  top: 11px;
+  right: -2px;
+  left: -2px;
+  height: 2px;
+  background: var(--band-line);
+  content: '';
+}
+
+.stops li:first-child .stop-track::before {
+  left: 50%;
+}
+
+.stops li:last-child .stop-track::before {
+  right: 50%;
+}
+
+.stops li:only-child .stop-track::before {
+  display: none;
+}
+
+.stop-dot {
+  position: absolute;
+  top: 5px;
+  left: calc(50% - 7px);
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--band-line);
+  border-radius: 50%;
+  background: var(--band);
+}
+
+.stop.is-lit .stop-dot {
+  border-color: var(--on-band);
+  background: var(--on-band);
+}
+
+.stop[aria-pressed='true'] .stop-dot {
+  top: 0;
+  left: calc(50% - 12px);
+  width: 24px;
+  height: 24px;
+  color: #0a4852;
+}
+
+.stop-name {
+  padding-inline: 4px;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.stop.is-lit .stop-name {
+  color: var(--on-band);
+}
+
+.stop-count {
+  font-size: 13.5px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 900px) {
+  .band-grid {
+    align-items: end;
+    gap: 22px 40px;
+    padding-block: 16px 22px;
+  }
+
+  .search {
+    max-width: 680px;
+  }
+
+  .stops li {
+    width: 128px;
+  }
+
+  /* Ít địa điểm thì đặt cạnh ô tìm. Nhiều hơn thì hàng địa điểm cần cả chiều ngang trang. */
+  .band-grid:not(:has(li:nth-child(4))) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1120px) {
+  .band-grid:not(:has(li:nth-child(5))) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Chuột không vuốt ngang được nên cần thanh cuộn. Thanh này chỉ hiện khi hàng bị tràn. */
+@media (pointer: fine) {
+  .route,
+  .chips {
+    scrollbar-width: thin;
+    scrollbar-color: var(--band-line) transparent;
+  }
+}
+
+@media (max-width: 479px) {
+  .band-main {
+    gap: 12px;
+  }
+
+  .band-grid {
+    gap: 10px;
+    padding-block: 6px 10px;
+  }
+
+  .stop-name {
+    font-size: 15px;
+  }
+
+  /* Nhiều mảng thì vuốt ngang, để danh sách việc không bị đẩy xuống quá xa. */
+  .chips {
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+    overflow-x: auto;
+  }
+
+  .chip {
+    flex: none;
+    gap: 6px;
+    padding: 0 12px;
+  }
+}

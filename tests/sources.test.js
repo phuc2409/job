@@ -1,0 +1,238 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createClassifier } from '../pipeline/classify.js';
+import { BlockedError, HttpError } from '../pipeline/http.js';
+import { htmlToText } from '../pipeline/html.js';
+import { readJobPosting } from '../pipeline/job-posting.js';
+import { safeUrl, toRecord } from '../pipeline/record.js';
+import { collectAll } from '../pipeline/run.js';
+import { parseList as careerlinkList } from '../pipeline/sources/careerlink.js';
+import { parseList as careervietList } from '../pipeline/sources/careerviet.js';
+import { parseJob as googleJob } from '../pipeline/sources/google-jobs.js';
+import { parseJob as joobleJob } from '../pipeline/sources/jooble.js';
+import { parseList as saraminList } from '../pipeline/sources/saramin.js';
+import { parseJob as vnwJob } from '../pipeline/sources/vietnamworks.js';
+import { createWebSource } from '../pipeline/sources/web.js';
+import { config, NOW, record, storeWith } from './helpers.js';
+
+// Các đoạn HTML dưới đây giữ nguyên cấu trúc của trang thật, còn nội dung là ví dụ.
+
+test('CareerLink: đọc trang kết quả', () => {
+  const [job] = careerlinkList(`<ul><li class="x__card" data-job-id="371" data-testid="job-result-row">
+    <a data-testid="job-row-new-tab" href="/tim-viec-lam/ui-ux/371" title="Mở trong tab mới"></a>
+    <a title="UI/UX Designer &amp; More" data-split-view-job="371" href="/tim-viec-lam/ui-ux/371?source=site"><h2>UI/UX</h2></a>
+    <a href="/viec-lam-cua/cong-ty-a/1">Công ty A</a>
+    <ul><li class="JobIndex-module__abc__salary">23 - 28 triệu</li>
+    <li><span data-testid="job-row-wards">Kẻ Sặt<!-- -->, </span><a href="/tim-viec-lam-tai/hai-phong/HP">Hải Phòng</a></li>
+    <li>2 - 5 năm kinh nghiệm</li></ul></li></ul>`);
+  assert.deepEqual(job, {
+    id: '371',
+    url: 'https://www.careerlink.vn/tim-viec-lam/ui-ux/371',
+    title: 'UI/UX Designer & More',
+    company: 'Công ty A',
+    places: [{ ward: 'Kẻ Sặt', region: 'Hải Phòng' }],
+    salary: { min: 23e6, max: 28e6, currency: 'VND' },
+    experience: { min: 2, max: 5 },
+  });
+});
+
+test('CareerViet: đọc trang kết quả', () => {
+  const [job] = careervietList(`<div class="job-item"><h2><a class="job_link" data-id="35C8" title="Mobile Developer" href="/vi/tim-viec-lam/mobile.35C8.html">Mobile Developer</a></h2>
+    <a class="company-name" href="/x">Công ty B</a><div class="job_link"><div class="salary"><p>20 Tr - 30 Tr VND</p></div>
+    <div class="location"><ul><li>Hà Nội</li><li>Hải Phòng</li></ul></div><div class="time"><time dateTime="2026-12-23">23-12-2026</time></div></div></div>`);
+  assert.equal(job.url, 'https://careerviet.vn/vi/tim-viec-lam/mobile.35C8.html');
+  assert.deepEqual(job.places, [{ region: 'Hà Nội' }, { region: 'Hải Phòng' }]);
+  assert.deepEqual(job.salary, { min: 20e6, max: 30e6, currency: 'VND' });
+  assert.equal(job.postedAt, '2026-12-23');
+});
+
+test('Saramin: đọc cả tin nổi bật và tin trong danh sách', () => {
+  const jobs = saraminList(`<div><a href="/viec-lam/tester-20261222-00016"><h3 data-truncate-tip="App Tester">App Tester</h3><p>CÔNG TY C</p>
+    <span><img src="/_next/image?url=%2Flocation-icon.png"><span>Hồ Chí Minh</span></span></a></div>
+    <ul><li><a data-an-target="COMPANY" href="/cong-ty/d">CÔNG TY D</a><a data-an-target="BODY" data-truncate-tip="Graphic Designer" href="/viec-lam/designer-20261214-00129">Graphic…</a>
+    <ul><li><img src="/x?url=location-icon.png"><span>Hà Nội</span></li><li><span>Từ 2 năm kinh nghiệm</span></li></ul></li></ul>
+    <a href="/viec-lam/dia-diem">Theo khu vực</a>`);
+  assert.deepEqual(jobs.map((job) => [job.id, job.title, job.company, job.places[0].region]), [
+    ['20261222-00016', 'App Tester', 'CÔNG TY C', 'Hồ Chí Minh'],
+    ['20261214-00129', 'Graphic Designer', 'CÔNG TY D', 'Hà Nội'],
+  ]);
+  assert.deepEqual(jobs[1].experience, { min: 2, max: null });
+});
+
+test('VietnamWorks: đọc dữ liệu tìm kiếm, kể cả khi thiếu jobUrl', () => {
+  const raw = {
+    jobId: 21, jobTitle: 'UI/UX Designer', jobUrl: '', alias: 'ui-ux-designer-179', companyName: 'Công ty E', isSalaryVisible: true,
+    prettySalary: '$ 700-1,200 /tháng', yearsOfExperience: -1, approvedOn: '2026-12-14T10:30:28+07:00', expiredOn: '2027-01-13T23:59:59+07:00',
+    skills: [{ skillName: 'Figma' }], workingLocations: [{ cityNameVI: 'Hải Phòng', address: 'KCN Tân Trường' }],
+  };
+  const job = vnwJob(raw);
+  assert.equal(job.url, 'https://www.vietnamworks.com/ui-ux-designer-179-21-jv');
+  assert.deepEqual(job.salary, { min: 700, max: 1200, currency: 'USD' });
+  assert.equal(job.experience, null);
+  assert.equal(job.expiresAt, '2027-01-13');
+  assert.equal(vnwJob({ ...raw, isSalaryVisible: false }).salary, null);
+});
+
+test('Jooble và Google Jobs: đọc kết quả API', () => {
+  const jooble = joobleJob({
+    id: 123, title: '<b>Android</b> Developer', location: 'Hải Phòng', snippet: 'Kotlin &amp; <b>Compose</b>', salary: '15 - 20 triệu',
+    source: 'www.topcv.vn', link: 'https://vn.jooble.org/desc/123', company: 'Công ty F', updated: '2026-12-20T00:00:00.0000000',
+  });
+  assert.equal(jooble.title, 'Android Developer');
+  assert.equal(jooble.description, 'Kotlin & Compose');
+  assert.equal(jooble.publisher, 'topcv.vn');
+
+  const google = googleJob({
+    title: 'Android Developer', company_name: 'Công ty F', location: 'Hải Phòng', via: 'qua TopCV', share_link: 'https://google.com/x',
+    detected_extensions: { posted_at: '3 ngày trước', salary: '15 Tr–20 Tr ₫ một tháng', work_from_home: true },
+    apply_options: [{ title: 'Jooble', link: 'https://vn.jooble.org/1' }, { title: 'TopCV', link: 'https://www.topcv.vn/1' }],
+  }, '2026-12-28');
+  assert.equal(google.url, 'https://www.topcv.vn/1');
+  assert.equal(google.publisher, 'TopCV');
+  assert.equal(google.postedAt, '2026-12-25');
+  assert.equal(google.remote, true);
+});
+
+test('trang chi tiết: đọc JobPosting, bỏ qua thẻ hỏng', () => {
+  const posting = {
+    '@context': 'https://schema.org',
+    '@graph': [{ '@type': 'WebPage' }, {
+      '@type': 'JobPosting', title: 'Android &amp; iOS', description: '&lt;p&gt;Dùng Kotlin&lt;/p&gt;&lt;p&gt;Compose&lt;/p&gt;',
+      datePosted: '2026-12-22T04:46:29.338Z', validThrough: '2027-01-21T04:46:29Z', hiringOrganization: { name: 'Công ty G' },
+      experienceRequirements: { monthsOfExperience: 24 }, jobLocationType: 'TELECOMMUTE',
+      jobLocation: [{ address: { addressLocality: 'Cầu Giấy', addressRegion: 'Hà Nội', streetAddress: '1 Duy Tân' } }],
+    }],
+  };
+  const detail = readJobPosting(`<script type="application/ld+json">{"JobPosting": hỏng</script><script type="application/ld+json">${JSON.stringify(posting)}</script>`);
+  assert.equal(detail.title, 'Android & iOS');
+  assert.equal(detail.description, 'Dùng Kotlin . Compose .');
+  assert.deepEqual(detail.places, [{ ward: 'Cầu Giấy', region: 'Hà Nội', address: '1 Duy Tân' }]);
+  assert.equal(detail.postedAt, '2026-12-22');
+  assert.equal(readJobPosting('<p>không có gì</p>'), null);
+  assert.equal(htmlToText('<ul><li>A</li><li>B</li></ul>'), 'A . B .');
+});
+
+test('chỉ nhận link http, không lưu mô tả công việc', () => {
+  assert.equal(safeUrl('javascript:alert(1)'), null);
+  assert.equal(safeUrl('không phải link'), null);
+  const classifier = createClassifier(config.categories);
+  const context = { classifier, nowIso: '2026-12-28T00:00:00.000Z' };
+  const saved = toRecord('jooble', { id: '1', url: 'https://a.vn/1', title: 'Android Developer', description: 'Bí quyết riêng: Kotlin' }, context);
+  assert.deepEqual(saved.skills, ['Kotlin']);
+  assert.ok(!JSON.stringify(saved).includes('Bí quyết riêng'));
+  assert.equal(toRecord('jooble', { id: '1', url: '', title: 'Android' }, context), null);
+});
+
+const LISTED = {
+  1: { title: 'Android Developer', places: [{ region: 'Hà Nội' }] },
+  2: { title: 'Kotlin Developer', places: [{ region: 'Hồ Chí Minh' }] },
+  3: { title: 'Flutter Developer', places: [{ region: 'Hải Phòng' }] },
+  4: { title: 'Flutter Developer', places: [{ region: 'Hồ Chí Minh' }] },
+  5: { title: 'Kế toán', places: [{ region: 'Hà Nội' }] },
+  6: { title: 'Android Engineer', places: [{ region: 'Hà Nội' }] },
+  7: { title: 'Flutter Engineer', places: [{ region: 'Hà Nội' }] },
+};
+
+/**
+ * Chạy một nguồn web giả qua đúng đường chạy thật. pages là { 'đường dẫn': nội dung hoặc lỗi }: trang kết quả
+ * là danh sách mã tin, trang chi tiết là /tin/<mã>. Từ khoá theo thứ tự: android, kotlin, flutter.
+ */
+async function crawl(pages, known = []) {
+  const calls = [];
+  const collect = createWebSource({
+    id: 'thu',
+    pages: { core: 2, related: 1 },
+    pageSize: 5,
+    listUrl: (keyword, page) => `https://a.vn/${keyword}/${page}`,
+    parseList: (html) => html.split(',').filter(Boolean).map((id) => ({ id, url: `https://a.vn/tin/${id}`, ...LISTED[id] })),
+  });
+  const { store, report } = await collectAll({
+    config: {
+      ...config,
+      categories: [{ ...config.categories[0], keywords: { core: ['android', 'kotlin'], related: ['flutter'] } }],
+      sources: [{ id: 'thu', name: 'Thử', via: 'web', enabled: true }],
+    },
+    store: storeWith(known.map((item) => record({ source: 'thu', lastSeenAt: '2026-12-27T00:00:00.000Z', ...item }))),
+    state: {},
+    now: NOW,
+    load: async () => ({ collect }),
+    http: {
+      async getText(url) {
+        const path = new URL(url).pathname.slice(1);
+        calls.push(path);
+        if (pages[path] instanceof Error) throw pages[path];
+        return pages[path] ?? '';
+      },
+    },
+  });
+  const seenNow = store.records.filter((item) => item.lastSeenAt === new Date(NOW).toISOString());
+  return {
+    opened: calls.filter((path) => path.startsWith('tin/')).map((path) => path.slice(4)),
+    calls,
+    found: seenNow.map((item) => item.key.slice(4)).sort(),
+    records: store.records,
+    ...report.results[0],
+  };
+}
+
+test('nguồn web: chỉ mở trang chi tiết khi cần, dùng lại tin đã biết, bỏ tin đã gỡ', async () => {
+  const known = [{ key: 'thu:6', title: 'Android Engineer', detailedAt: '2026-12-27T00:00:00.000Z' }];
+  const { status, opened, found } = await crawl({ 'android/1': '1,2,3,4,5', 'android/2': '6', 'tin/3': new HttpError(404, 'x') }, known);
+  assert.equal(status, 'ok');
+  assert.deepEqual(opened, ['1', '2', '3']);
+  assert.deepEqual(found, ['1', '2', '6']);
+});
+
+test('nguồn web: một trang kết quả hỏng thì vẫn đọc các trang khác', async () => {
+  const { status, found, message } = await crawl({ 'android/1': '1', 'kotlin/1': new HttpError(500, 'x'), 'flutter/1': '3' });
+  assert.equal(status, 'partial');
+  assert.match(message, /HTTP 500/);
+  assert.deepEqual(found, ['1', '3']);
+});
+
+test('nguồn web: bị chặn giữa chừng thì dừng ngay, giữ tin đã đọc và chi tiết đã biết', async () => {
+  const salary = { min: 20e6, max: 30e6, currency: 'VND' };
+  const known = [{ key: 'thu:6', title: 'Android Engineer', salary, detailedAt: '2026-12-01T00:00:00.000Z' }];
+  const { status, calls, found, records } = await crawl({ 'android/1': '1,6', 'kotlin/1': new BlockedError('chặn') }, known);
+  assert.equal(status, 'blocked');
+  assert.deepEqual(calls, ['android/1', 'kotlin/1']);
+  assert.deepEqual(found, ['1', '6']);
+  assert.deepEqual(records.find((item) => item.key === 'thu:6').salary, salary);
+});
+
+test('nguồn web: trang chi tiết từ chối truy cập cũng là bị chặn, không gọi tiếp', async () => {
+  for (const code of [403, 429]) {
+    const { status, opened, found } = await crawl({ 'android/1': '1,2,6', 'tin/1': new HttpError(code, 'x') });
+    assert.equal(status, 'blocked');
+    assert.deepEqual(opened, ['1']);
+    assert.deepEqual(found, ['1', '2', '6'], 'vẫn lưu tin với thông tin có ở trang kết quả');
+  }
+});
+
+test('nguồn web: trang chi tiết lỗi lẻ tẻ thì không sao, lỗi liên tiếp thì dừng', async () => {
+  const broken = new HttpError(500, 'x');
+  const few = await crawl({ 'android/1': '1,2,6', 'flutter/1': '3,7', 'tin/1': broken, 'tin/6': broken, 'tin/7': broken });
+  assert.equal(few.status, 'ok');
+  assert.deepEqual(few.opened, ['1', '2', '6', '3', '7']);
+  assert.deepEqual(few.found, ['1', '2', '3', '6', '7']);
+
+  const many = await crawl({ 'android/1': '1,2,6', 'flutter/1': '3', 'tin/1': broken, 'tin/2': broken, 'tin/6': broken });
+  assert.equal(many.status, 'partial');
+  assert.deepEqual(many.opened, ['1', '2', '6']);
+  assert.deepEqual(many.found, ['1', '2', '3', '6']);
+});
+
+test('nguồn web: tin quá hạn mà vẫn hiện thì mở lại mỗi ngày một lần, phòng khi được gia hạn', async () => {
+  const renewed = (day) =>
+    `<script type="application/ld+json">${JSON.stringify({ '@type': 'JobPosting', title: 'Android Engineer', validThrough: day })}</script>`;
+  const run = (detailedAt) =>
+    crawl({ 'android/1': '6', 'tin/6': renewed('2027-01-31') }, [{ key: 'thu:6', title: 'Android Engineer', expiresAt: '2026-12-27', detailedAt }]);
+
+  const yesterday = await run('2026-12-27T02:00:00.000Z');
+  assert.deepEqual(yesterday.opened, ['6']);
+  assert.equal(yesterday.records[0].expiresAt, '2027-01-31');
+  assert.equal(yesterday.records[0].closedAt, undefined);
+
+  const today = await run('2026-12-28T01:00:00.000Z');
+  assert.deepEqual(today.opened, []);
+});

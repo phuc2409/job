@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a5560" />
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <script>
+      // Chọn màu nền trước khi vẽ để trang không bị chớp trắng ở chế độ tối.
+      try {
+        var theme = localStorage.getItem('bv:theme');
+      } catch (error) {}
+      if (theme !== 'light' && theme !== 'dark') {
+        theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.dataset.theme = theme;
+    </script>
+    <!--head-->
+    <title>Việc làm</title>
+    <!--/head-->
+  </head>
+  <body>
+    <div id="app"><!--app--></div>
+    <!--boot-->
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

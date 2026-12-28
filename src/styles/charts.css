@@ -1,0 +1,301 @@
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.tile,
+.panel {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.tile {
+  padding: 14px 16px;
+}
+
+.tile dt {
+  color: var(--ink-2);
+  font-size: 14.5px;
+}
+
+.tile dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  color: var(--ink-3);
+  font-size: 14.5px;
+}
+
+.tile strong {
+  color: var(--ink);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.tile strong.is-empty {
+  font-size: 17px;
+  line-height: 40px;
+}
+
+.panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+@media (max-width: 859px) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.panel {
+  padding: 18px 20px 14px;
+}
+
+.panel h2 {
+  font-size: 17.5px;
+}
+
+.panel-note {
+  color: var(--ink-3);
+  font-size: 14px;
+}
+
+.panel-empty {
+  margin-block: 10px 8px;
+  color: var(--ink-2);
+}
+
+/* Biểu đồ cột */
+
+.chart {
+  margin-top: 20px;
+  border-radius: var(--radius-s);
+}
+
+.chart-plot {
+  position: relative;
+  height: 180px;
+  margin-left: 34px;
+}
+
+.chart-grid {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 0;
+  border-top: 1px solid var(--line);
+}
+
+.chart-grid span {
+  position: absolute;
+  right: calc(100% + 8px);
+  color: var(--ink-3);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  translate: 0 -50%;
+}
+
+.chart-columns {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.chart-slot {
+  display: flex;
+  flex: 1 1 0;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
+  padding-inline: 1px;
+}
+
+.chart-column {
+  width: 100%;
+  max-width: 24px;
+  border-radius: 4px 4px 0 0;
+  background: var(--chart);
+}
+
+.chart-column.is-muted {
+  background: var(--chart-muted);
+}
+
+.chart-slot.is-active .chart-column {
+  filter: brightness(1.12);
+}
+
+.chart-axis {
+  display: flex;
+  height: 24px;
+  margin-left: 34px;
+  color: var(--ink-3);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-axis > span {
+  display: flex;
+  flex: 1 1 0;
+  justify-content: center;
+  min-width: 0;
+}
+
+.chart-axis > span > span {
+  padding-top: 5px;
+  white-space: nowrap;
+}
+
+.chart-axis-title {
+  margin-left: 34px;
+  color: var(--ink-3);
+  font-size: 13px;
+  text-align: center;
+}
+
+.tooltip {
+  position: absolute;
+  z-index: 2;
+  left: var(--x);
+  display: grid;
+  padding: 8px 12px;
+  border-radius: var(--radius-s);
+  background: #10272b;
+  box-shadow: var(--shadow);
+  color: #ffffff;
+  font-size: 13.5px;
+  line-height: 1.4;
+  pointer-events: none;
+  translate: -50% 0;
+  white-space: nowrap;
+}
+
+.tooltip.is-left {
+  translate: -14px 0;
+}
+
+.tooltip.is-right {
+  translate: calc(-100% + 14px) 0;
+}
+
+.tooltip strong {
+  font-size: 15.5px;
+}
+
+.tooltip span {
+  color: #c3d6d9;
+}
+
+:root[data-theme='dark'] .tooltip {
+  background: #e8f0f1;
+  color: #10272b;
+}
+
+:root[data-theme='dark'] .tooltip span {
+  color: #435a5f;
+}
+
+/* Thanh ngang */
+
+.bars {
+  display: grid;
+  margin-top: 14px;
+  border-radius: var(--radius-s);
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: minmax(96px, 34%) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 32px;
+}
+
+.bar-name {
+  color: var(--ink-2);
+  font-size: 14.5px;
+  line-height: 1.3;
+}
+
+.bar-track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 36px;
+}
+
+.bar {
+  height: 14px;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+  background: var(--chart);
+}
+
+.bar-row.is-active .bar {
+  filter: brightness(1.12);
+}
+
+.bar-value {
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tooltip.is-bar {
+  bottom: calc(100% + 4px);
+  left: 0;
+  translate: 0;
+}
+
+/* Bảng số liệu đi kèm biểu đồ */
+
+.data-table {
+  margin-top: 10px;
+}
+
+.data-table summary {
+  width: fit-content;
+  padding-block: 8px;
+  color: var(--brand);
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.data-table table {
+  margin-top: 4px;
+}
+
+.data-table td,
+.data-table th + th,
+.places-table td,
+.places-table th + th {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table td:last-child,
+.data-table th:last-child,
+.places-table td:last-child,
+.places-table th:last-child {
+  padding-right: 0;
+}
+
+.places-table {
+  margin-top: 8px;
+}

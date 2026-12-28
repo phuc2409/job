@@ -1,0 +1,11 @@
+node_modules/
+dist/
+
+# Khoá bí mật, không bao giờ đưa lên mạng
+.env
+
+# Được dựng lại từ data/store.json mỗi lần xuất bản
+public/data/
+
+*.tmp
+*.log
