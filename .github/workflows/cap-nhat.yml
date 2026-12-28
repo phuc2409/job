@@ -2,9 +2,9 @@ name: Cập nhật tin và xuất bản
 
 on:
   schedule:
-    # Giờ UTC, tương ứng 5:23, 9:23, 13:23 và 17:23 giờ Việt Nam.
+    # Giờ ở đây là giờ UTC, chậm hơn giờ Việt Nam 7 tiếng: 3, 7, 11, 23 là 10h, 14h, 18h, 6h ở Việt Nam.
     # Đổi số lần chạy thì sửa cả runsPerDay trong config/site.js.
-    - cron: '23 2,6,10,22 * * *'
+    - cron: '0 3,7,11,23 * * *'
   # Khi bạn đưa thay đổi lên thì chỉ xuất bản lại, không lấy tin.
   push:
     branches: [main]

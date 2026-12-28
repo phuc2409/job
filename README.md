@@ -104,7 +104,7 @@ Các mục còn lại (tên viết khác, tên quận huyện, mã trên từng 
 
 4. Vào **Actions → Cập nhật tin và xuất bản → Run workflow**. Vài phút sau trang sẽ chạy. Lần chạy tự động ngay khi đẩy mã lên ở bước 2 sẽ báo đỏ vì lúc đó chưa bật Pages, bạn bỏ qua được.
 
-Từ đó trang tự cập nhật lúc khoảng 5:23, 9:23, 13:23 và 17:23 giờ Việt Nam. GitHub có thể chạy trễ vài phút tới vài chục phút khi đông. Muốn đổi giờ thì sửa dòng `cron` trong `.github/workflows/cap-nhat.yml`.
+Từ đó trang tự cập nhật lúc 6h, 10h, 14h và 18h giờ Việt Nam. GitHub có thể chạy trễ vài phút tới vài chục phút khi đông, nhất là đúng đầu giờ. Muốn đổi giờ thì sửa dòng `cron` trong `.github/workflows/cap-nhat.yml`, nhớ trừ đi 7 tiếng vì ở đó dùng giờ UTC.
 
 Mỗi lần lấy tin, GitHub lưu dữ liệu mới vào kho. Vì vậy trước khi sửa gì trên máy, hãy chạy `git pull`.
 
