@@ -12,9 +12,6 @@ export async function loadStore(today) {
   return readJson(paths.store, emptyStore(today));
 }
 
-/** Dữ liệu đã cũ ít nhất ngần này giờ chưa. Chưa lấy tin lần nào thì coi như đã cũ. */
-export const isOlderThan = (updatedAt, hours, now = Date.now()) => !(now - Date.parse(updatedAt) < hours * 3_600_000);
-
 /** Mỗi tin một dòng, để thay đổi trên GitHub dễ đọc và nhẹ. */
 export async function saveStore(store) {
   const { records, ...head } = store;

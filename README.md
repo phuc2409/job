@@ -2,7 +2,7 @@
 
 Trang web tự động gom tin tuyển dụng mới nhất theo mảng và địa điểm. Hiện có hai mảng (lập trình Android, thiết kế UI/UX) và ba địa điểm (Hà Nội, Hải Dương, Hải Phòng). Muốn thêm mảng hay địa điểm thì chỉ cần sửa một tệp cấu hình.
 
-Trang chạy miễn phí trên GitHub Pages. GitHub Actions tự lấy tin và xuất bản lại 4 lần mỗi ngày, bạn không cần thuê máy chủ hay cơ sở dữ liệu.
+Trang chạy miễn phí trên GitHub Pages. Mỗi ngày 5 lần, cron-job.org gọi GitHub Actions lấy tin mới và xuất bản lại, bạn không cần thuê máy chủ hay cơ sở dữ liệu.
 
 - [Chạy trên máy](#chạy-trên-máy)
 - [Thêm mảng việc làm](#thêm-mảng-việc-làm)
@@ -105,7 +105,7 @@ Các mục còn lại (tên viết khác, tên quận huyện, mã trên từng 
 
 4. Vào **Actions → Cập nhật tin và xuất bản → Run workflow**. Vài phút sau trang sẽ chạy. Lần chạy tự động ngay khi đẩy mã lên ở bước 2 sẽ báo đỏ vì lúc đó chưa bật Pages, bạn bỏ qua được.
 
-Từ đó trang tự cập nhật, nhưng chưa đúng giờ: lịch chạy của GitHub hay trễ vài giờ hoặc bỏ lượt. Muốn trang cập nhật đúng 6h, 10h, 14h và 18h thì làm tiếp phần [Cập nhật đúng giờ bằng cron-job.org](#cập-nhật-đúng-giờ-bằng-cron-joborg).
+Lúc này trang đã lên mạng nhưng chưa tự lấy tin mới, chỉ lấy khi bạn bấm **Run workflow**. Muốn trang tự cập nhật lúc 6h, 10h, 14h, 18h và 22h mỗi ngày thì làm tiếp phần [Cập nhật đúng giờ bằng cron-job.org](#cập-nhật-đúng-giờ-bằng-cron-joborg).
 
 Mỗi lần lấy tin, GitHub lưu dữ liệu mới vào kho. Vì vậy trước khi sửa gì trên máy, hãy chạy `git pull`.
 
@@ -113,7 +113,7 @@ Mỗi lần lấy tin, GitHub lưu dữ liệu mới vào kho. Vì vậy trướ
 
 ## Cập nhật đúng giờ bằng cron-job.org
 
-Lịch chạy của GitHub hay trễ, còn nút **Run workflow** thì chạy ngay. [cron-job.org](https://cron-job.org/en/) là dịch vụ hẹn giờ miễn phí, sẽ bấm hộ nút này đúng 6h, 10h, 14h và 18h mỗi ngày.
+Lịch chạy của chính GitHub hay trễ vài giờ hoặc bỏ lượt, nên trang không dùng tới. Thay vào đó, [cron-job.org](https://cron-job.org/en/), một dịch vụ hẹn giờ miễn phí, bấm hộ nút **Run workflow** lúc 6h, 10h, 14h, 18h và 22h mỗi ngày.
 
 ### Bước 1. Tạo mã truy cập GitHub
 
@@ -131,12 +131,12 @@ Mã này chỉ dùng để chạy, dừng hoặc xoá các lượt chạy của 
 3. Dán cả dòng dưới đây, thay `DÁN_MÃ_VÀO_ĐÂY` bằng mã ở bước 1, rồi bấm **Import**:
 
    ```
-   0 6,10,14,18 * * * curl -X POST -H "Authorization: Bearer DÁN_MÃ_VÀO_ĐÂY" -H "Content-Type: application/json" -d '{"ref":"main"}' https://api.github.com/repos/phuc2409/job/actions/workflows/cap-nhat.yml/dispatches
+   0 6,10,14,18,22 * * * curl -X POST -H "Authorization: Bearer DÁN_MÃ_VÀO_ĐÂY" -H "Content-Type: application/json" -d '{"ref":"main"}' https://api.github.com/repos/phuc2409/job/actions/workflows/cap-nhat.yml/dispatches
    ```
 
 4. Ở thẻ **Common**, đặt **Title**, ví dụ `Cập nhật việc làm`.
 5. Ở thẻ **Advanced**, chọn **Time zone** là `Asia/Ho_Chi_Minh`. Sai chỗ này thì giờ chạy sẽ lệch.
-6. Ở thẻ **Notifications**, bật **execution of the cronjob fails** để nhận email khi có trục trặc.
+6. Ở thẻ **Notifications**, bật **execution of the cronjob fails** để nhận email khi có trục trặc. Đừng bỏ qua bước này, vì đây là lịch duy nhất của trang.
 7. Bấm **Test run**, rồi **Start test run**. Kết quả là `200` hoặc `204`, và tab **Actions** trên GitHub có thêm một lượt chạy mới là đúng.
 8. Bấm **Create** để lưu.
 
@@ -145,7 +145,7 @@ Nếu không thấy nút **Import from cURL** thì điền tay:
 | Thẻ | Mục | Giá trị |
 |---|---|---|
 | Common | URL | `https://api.github.com/repos/phuc2409/job/actions/workflows/cap-nhat.yml/dispatches` |
-| Common | Execution schedule | **Custom**, ô **Crontab expression** điền `0 6,10,14,18 * * *` |
+| Common | Execution schedule | **Custom**, ô **Crontab expression** điền `0 6,10,14,18,22 * * *` |
 | Advanced | Headers | Key `Authorization`, Value `Bearer ` rồi tới mã, có một dấu cách ở giữa |
 | Advanced | Headers | Key `Content-Type`, Value `application/json` |
 | Advanced | Request method | `POST` |
@@ -156,7 +156,7 @@ Nếu không thấy nút **Import from cURL** thì điền tay:
 - **Mã hết hạn sau một năm:** tạo mã mới như bước 1, rồi thay vào mục **Headers** của lịch trên cron-job.org.
 - **Đổi giờ:** sửa lịch trên cron-job.org. Nếu đổi cả số lần mỗi ngày thì sửa thêm `runsPerDay` trong `config/site.js`.
 - **Đổi tên kho:** sửa lại địa chỉ trong lịch trên cron-job.org.
-- **cron-job.org ngừng chạy:** trang vẫn cập nhật nhờ lịch dự phòng của GitHub, chỉ là không đúng giờ. Lịch này nằm trong `.github/workflows/cap-nhat.yml` và chỉ lấy tin khi dữ liệu đã cũ hơn 4 giờ.
+- **cron-job.org ngừng chạy:** trang vẫn mở được nhưng không có tin mới, vì không còn lịch nào khác. Trong lúc sửa, bạn bấm **Run workflow** trên GitHub để lấy tin.
 
 ## Nguồn tin và khoá API
 
@@ -212,7 +212,7 @@ Sau mỗi lần lấy tin, bot gửi một tin nhắn gồm những việc đún
 | Lần chạy báo đỏ ở bước **Kiểm tra cấu hình** | Mở bước đó ra xem, chỗ sai được ghi bằng tiếng Việt. Trong lúc chờ sửa, trang cũ vẫn chạy bình thường. |
 | cron-job.org báo lỗi `401` | Mã truy cập sai hoặc đã hết hạn. Tạo mã mới rồi thay vào mục **Headers**, nhớ có chữ `Bearer` và một dấu cách ở trước mã. |
 | cron-job.org báo lỗi `403` hoặc `404` | Mã chưa có quyền **Actions: Read and write** cho kho này, hoặc địa chỉ ghi sai tên kho. |
-| Trang không còn tự cập nhật | Vào tab **Actions**. GitHub tự tắt lịch chạy khi kho không có hoạt động nào trong 60 ngày, bấm **Enable workflow** để bật lại. |
+| Trang không còn tự cập nhật | Mở lịch trên cron-job.org, xem **Execution history** và ô **Enable job**. Lịch bị tắt tự động khi lỗi quá nhiều lần liên tiếp, thường là do mã truy cập hết hạn. |
 | Một nguồn "Tạm thời không truy cập được" ở trang Giới thiệu | Xem lý do trong tab **Actions**. Thường là nguồn đó chặn máy chủ của GitHub hoặc vừa đổi giao diện. Tin cũ vẫn được giữ trong lúc chờ. |
 | Nguồn bị chặn trên GitHub nhưng máy bạn vẫn lấy được | Chạy `git pull`, `npm run update`, rồi commit thư mục `data/` và đẩy lên. |
 | Nguồn bị chặn ngay cả trên máy bạn | Có thể bạn vừa lấy tin quá nhiều lần liên tiếp. Chờ vài giờ tới một ngày rồi thử lại. |

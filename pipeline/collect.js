@@ -4,13 +4,12 @@ import { loadEnv, paths, readJson, writeJson } from './files.js';
 import { createHttp } from './http.js';
 import { vnDate } from './normalize/date.js';
 import { collectAll } from './run.js';
-import { isOlderThan, loadStore, saveStore } from './store.js';
+import { loadStore, saveStore } from './store.js';
 
 /**
  * Lấy tin từ các nguồn và cập nhật data/store.json.
  *   npm run collect                              chạy mọi nguồn đang bật
  *   npm run collect -- --only=careerlink,jooble  chỉ chạy một vài nguồn
- *   npm run collect -- --if-older-than=4         bỏ qua nếu dữ liệu vừa được cập nhật chưa tới 4 giờ
  */
 
 const LABELS = {
@@ -26,9 +25,7 @@ const LABELS = {
 loadEnv();
 assertConfig(config);
 
-const option = (name) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
-
-const only = option('only')?.split(',');
+const only = process.argv.find((arg) => arg.startsWith('--only='))?.slice(7).split(',');
 const unknown = only?.filter((id) => !config.sources.some((source) => source.id === id)) ?? [];
 if (unknown.length) {
   console.error(`Không có nguồn: ${unknown.join(', ')}. Các nguồn hiện có: ${config.sources.map((source) => source.id).join(', ')}`);
@@ -36,18 +33,11 @@ if (unknown.length) {
 }
 
 const today = vnDate();
-const saved = await loadStore(today);
-const hours = Number(option('if-older-than') ?? 0);
-if (!isOlderThan(saved.updatedAt, hours)) {
-  console.log(`Dữ liệu vừa được cập nhật chưa tới ${hours} giờ, lượt này không lấy lại.`);
-  process.exit(0);
-}
-
 const http = createHttp({ botName: config.site.botName, delayMs: config.collecting.delayMs });
 
 const { store, state, report } = await collectAll({
   config,
-  store: saved,
+  store: await loadStore(today),
   state: await readJson(paths.state, {}),
   env: process.env,
   http,

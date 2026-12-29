@@ -42,6 +42,6 @@ export const collecting = {
   closeAfterDays: 60,
   // Tin đã đóng được giữ lại để làm thống kê trong số ngày này.
   keepClosedDays: 180,
-  // Số lần lấy tin mỗi ngày, dùng để chia đều lượt gọi API miễn phí.
-  runsPerDay: 4,
+  // Số lần lấy tin mỗi ngày, phải khớp với lịch trên cron-job.org. Dùng để chia đều lượt gọi API miễn phí.
+  runsPerDay: 5,
 };
