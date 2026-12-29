@@ -42,6 +42,6 @@ export const collecting = {
   closeAfterDays: 60,
   // Tin đã đóng được giữ lại để làm thống kê trong số ngày này.
   keepClosedDays: 180,
-  // Số lần GitHub Actions chạy mỗi ngày, dùng để chia đều lượt gọi API miễn phí.
+  // Số lần lấy tin mỗi ngày, dùng để chia đều lượt gọi API miễn phí.
   runsPerDay: 4,
 };

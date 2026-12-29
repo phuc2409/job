@@ -5,7 +5,7 @@ import { BlockedError, HttpError } from '../pipeline/http.js';
 import { buildPublicData } from '../pipeline/publish.js';
 import { planPlaceQueries, planQueries } from '../pipeline/queries.js';
 import { collectAll } from '../pipeline/run.js';
-import { closeRecords, mergeRecords } from '../pipeline/store.js';
+import { closeRecords, isOlderThan, mergeRecords } from '../pipeline/store.js';
 import { config, NOW, only, record, storeWith, TODAY } from './helpers.js';
 
 const webOnly = only('careerlink', 'vietnamworks', 'careerviet', 'saramin');
@@ -316,6 +316,14 @@ test('thống kê theo tuần bắt đầu từ ngày theo dõi, tính cả tin 
   assert.deepEqual(stats.groups.android.weekly, [
     { week: '2026-12-14', count: 0 }, { week: '2026-12-21', count: 2 }, { week: '2026-12-28', count: 1 },
   ]);
+});
+
+test('lượt dự phòng chỉ lấy tin khi dữ liệu đã cũ', () => {
+  const ago = (hours) => new Date(NOW - hours * 3_600_000).toISOString();
+  assert.equal(isOlderThan(ago(0.5), 4, NOW), false, 'đồng hồ chính vừa chạy');
+  assert.equal(isOlderThan(ago(4.5), 4, NOW), true, 'đồng hồ chính bỏ lỡ một lượt');
+  assert.equal(isOlderThan(null, 4, NOW), true, 'chưa lấy tin lần nào');
+  assert.equal(isOlderThan(ago(0), 0, NOW), true, 'không đặt điều kiện thì luôn lấy');
 });
 
 test('kho trống vẫn xuất bản được', () => {

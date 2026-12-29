@@ -1,15 +1,17 @@
 name: Cập nhật tin và xuất bản
 
 on:
+  # Đồng hồ chính: cron-job.org bấm hộ nút "Run workflow" đúng giờ, cách cài nằm trong README.md.
+  # Bạn cũng tự bấm nút đó được khi muốn lấy tin ngay.
+  workflow_dispatch:
+  # Dự phòng, vì lịch của GitHub hay trễ vài giờ hoặc bỏ lượt. Lượt này đặt sau đồng hồ chính 30 phút và
+  # chỉ lấy tin khi dữ liệu đã cũ hơn 4 giờ. Đổi số lần chạy thì sửa cả runsPerDay trong config/site.js.
   schedule:
-    # Giờ ở đây là giờ UTC, chậm hơn giờ Việt Nam 7 tiếng: 3, 7, 11, 23 là 10h, 14h, 18h, 6h ở Việt Nam.
-    # Đổi số lần chạy thì sửa cả runsPerDay trong config/site.js.
-    - cron: '0 3,7,11,23 * * *'
+    - cron: '30 6,10,14,18 * * *'
+      timezone: 'Asia/Ho_Chi_Minh'
   # Khi bạn đưa thay đổi lên thì chỉ xuất bản lại, không lấy tin.
   push:
     branches: [main]
-  # Cho phép bấm "Run workflow" để lấy tin ngay.
-  workflow_dispatch:
 
 permissions:
   contents: write
@@ -49,7 +51,7 @@ jobs:
         # Mọi nguồn cùng hỏng hoặc quá lâu thì vẫn xuất bản trang bằng dữ liệu cũ.
         continue-on-error: true
         timeout-minutes: 30
-        run: npm run collect
+        run: npm run collect ${{ github.event_name == 'schedule' && '-- --if-older-than=4' || '' }}
         env:
           JOOBLE_API_KEY: ${{ secrets.JOOBLE_API_KEY }}
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
