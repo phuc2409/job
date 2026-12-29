@@ -162,7 +162,7 @@ Nếu không thấy nút **Import from cURL** thì điền tay:
 
 | Nguồn | Cách lấy | Cần khoá |
 |---|---|---|
-| CareerLink, VietnamWorks, CareerViet, Saramin | Đọc trang tuyển dụng công khai | Không |
+| CareerLink, VietnamWorks, CareerViet, Saramin, 123job | Đọc trang tuyển dụng công khai | Không |
 | Jooble | API chính thức, 100 lượt mỗi ngày | `JOOBLE_API_KEY` |
 | Google Jobs | Dịch vụ SerpApi, 250 lượt mỗi tháng | `SERPAPI_KEY` |
 
@@ -180,9 +180,11 @@ Thiếu khoá nào thì nguồn đó tự bỏ qua và không hiện trên trang
 
 **Tắt một nguồn:** đổi `enabled: true` thành `enabled: false` trong `config/sources.js` rồi đẩy lên. Mọi tin của nguồn đó biến mất khỏi trang ở lần xuất bản ngay sau đó.
 
+**Riêng 123job:** trang này chặn chương trình tự động ở trang chi tiết, nên chỉ đọc được trang kết quả. Tin chỉ có ở đây vì vậy thường thiếu lương, hạn nộp và kỹ năng. 123job còn gom cả bài đăng trên mạng xã hội, nên chỉ những tin đứng tên một tổ chức mới được nhận.
+
 ### Về điều khoản của các trang tuyển dụng
 
-VietnamWorks, CareerViet và Saramin có điều khoản không cho sao chép hoặc thu thập nội dung. CareerLink cấm sao chép nội dung biên tập khi chưa được đồng ý. Trang này chỉ hiện tên việc, công ty, địa điểm, lương, kinh nghiệm, kỹ năng, ngày đăng, hạn nộp và luôn dẫn về tin gốc, không chép mô tả công việc. Dù vậy, họ vẫn có quyền yêu cầu gỡ hoặc chặn truy cập. Khi nhận được yêu cầu, hãy tắt nguồn đó như hướng dẫn ở trên.
+VietnamWorks, CareerViet, Saramin và 123job có điều khoản không cho sao chép hoặc thu thập nội dung. CareerLink cấm sao chép nội dung biên tập khi chưa được đồng ý. Trang này chỉ hiện tên việc, công ty, địa điểm, lương, kinh nghiệm, kỹ năng, ngày đăng, hạn nộp và luôn dẫn về tin gốc, không chép mô tả công việc. Dù vậy, họ vẫn có quyền yêu cầu gỡ hoặc chặn truy cập. Khi nhận được yêu cầu, hãy tắt nguồn đó như hướng dẫn ở trên.
 
 Chương trình lấy tin tuân theo `robots.txt`, nghỉ 2 giây giữa hai lần truy cập cùng một trang, tự xưng là chương trình tự động, và dừng lại khi bị chặn. TopCV, ITviec và LinkedIn chặn truy cập tự động hoặc cần đăng nhập, nên trang chỉ có nút mở sẵn kết quả tìm kiếm ở đó.
 

@@ -51,6 +51,7 @@ describe('xếp loại theo config/categories.js', { skip: rules.length < 2 && '
       'Nhân viên bán hàng điện thoại Android',
       'QA/Tester (Mobile App Android/iOS)',
       'Quality Engineer (Mobile App Testing)',
+      'Android Monetization',
       'UI/UX Designer – Mobile app',
       'Lập trình viên PHP / Laravel',
       'Kỹ thuật viên sửa chữa điện thoại Android',

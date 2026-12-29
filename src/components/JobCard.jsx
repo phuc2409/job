@@ -13,6 +13,9 @@ const MAX_SKILLS = 4;
 
 const linkName = (link) => link.publisher ?? sources.find((source) => source.id === link.source)?.name ?? link.source;
 
+/** Một tin VietnamWorks có thể đến bằng hai đường, đọc thẳng và qua Google Jobs. Chỉ hiện link đầu tiên. */
+const distinctLinks = (links) => links.filter((link, index) => links.findIndex((other) => linkName(other) === linkName(link)) === index);
+
 function Place({ job }) {
   const { names, details, others } = describePlaces(job, locations);
   const main = names.length ? joinVi(names) : 'Làm từ xa';
@@ -29,7 +32,7 @@ function Place({ job }) {
 }
 
 function Salary({ salary }) {
-  if (!salary) return <p className="job-salary is-empty">Không ghi lương</p>;
+  if (!salary) return <p className="job-salary is-empty">Chưa rõ lương</p>;
   const approx = formatSalaryApprox(salary);
   return (
     <p className="job-salary">
@@ -60,7 +63,7 @@ export function JobCard({ job, today, unseen = false, closed = false }) {
   const Icon = categoryIcons[category?.icon] ?? Briefcase;
   const deadline = closed ? null : formatDeadline(job.expiresAt, today);
   const facts = [formatExperience(job.experience), job.skills.slice(0, MAX_SKILLS).join(', ')].filter(Boolean);
-  const [first, ...moreLinks] = job.links;
+  const [first, ...moreLinks] = distinctLinks(job.links);
 
   return (
     <article className={closed ? 'job is-closed' : 'job'}>

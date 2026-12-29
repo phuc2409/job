@@ -66,6 +66,16 @@ export const sources = [
     closeAfterMissingDays: 16,
     terms: 'Lấy qua dịch vụ SerpApi, cần đăng ký khoá tại serpapi.com.',
   },
+  {
+    id: '123job',
+    name: '123job',
+    homepage: 'https://123job.vn',
+    via: 'web',
+    enabled: true,
+    // Kết quả xếp theo độ khớp, tin có thể tạm khuất dù vẫn đang tuyển, nên phải chờ lâu hơn mới coi là đã đóng.
+    closeAfterMissingDays: 10,
+    terms: 'Cấm sao chép, phân phối khi chưa có văn bản đồng ý. Bật theo lựa chọn của chủ trang.',
+  },
 ];
 
 /**

@@ -6,7 +6,7 @@ import { parseSalaryText } from '../normalize/salary.js';
 const ENDPOINT = 'https://serpapi.com/search.json';
 
 /** Bỏ các trang chỉ đăng lại tin, ưu tiên nơi đăng gốc. */
-const AGGREGATORS = /jooble|careerjet|jobrapido|talent\.com|jobstreet express|trabajo|learn4good|jora|recruit\.net|bebee/i;
+const AGGREGATORS = /jooble|careerjet|jobrapido|talent\.com|jobstreet express|trabajo|learn4good|jora|recruit\.net|bebee|123job/i;
 
 export function parseJob(job, today) {
   const options = job.apply_options ?? [];

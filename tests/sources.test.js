@@ -6,6 +6,7 @@ import { htmlToText } from '../pipeline/html.js';
 import { readJobPosting } from '../pipeline/job-posting.js';
 import { safeUrl, toRecord } from '../pipeline/record.js';
 import { collectAll } from '../pipeline/run.js';
+import { isOrganization, parseList as job123List } from '../pipeline/sources/123job.js';
 import { parseList as careerlinkList } from '../pipeline/sources/careerlink.js';
 import { parseList as careervietList } from '../pipeline/sources/careerviet.js';
 import { parseJob as googleJob } from '../pipeline/sources/google-jobs.js';
@@ -13,7 +14,7 @@ import { parseJob as joobleJob } from '../pipeline/sources/jooble.js';
 import { parseList as saraminList } from '../pipeline/sources/saramin.js';
 import { parseJob as vnwJob } from '../pipeline/sources/vietnamworks.js';
 import { createWebSource } from '../pipeline/sources/web.js';
-import { config, NOW, record, storeWith } from './helpers.js';
+import { config, NOW, record, storeWith, TODAY } from './helpers.js';
 
 // Các đoạn HTML dưới đây giữ nguyên cấu trúc của trang thật, còn nội dung là ví dụ.
 
@@ -71,6 +72,57 @@ test('VietnamWorks: đọc dữ liệu tìm kiếm, kể cả khi thiếu jobUrl
   assert.equal(job.experience, null);
   assert.equal(job.expiresAt, '2027-01-13');
   assert.equal(vnwJob({ ...raw, isSalaryVisible: false }).salary, null);
+});
+
+const card123 = ({ id, title, company, place, posted }) => `<div class="relative flex"><img src="/x.png"><div>
+  <div><a href="https://123job.vn/viec-lam/tin-${id}">${title}</a></div><p>${company}</p>
+  <div><span><svg></svg><span>__</span></span><span>·</span><span><svg></svg>${place}</span></div>
+  <div><span>Đăng: ${posted}</span><span>·</span><button><span>xem thêm</span></button></div></div><button data-job-id="${id}"></button></div>`;
+
+test('123job: đọc trang kết quả, ngày đăng không trôi theo ngày lấy tin', () => {
+  const html = [
+    { id: 1, title: 'UI/UX Designer', company: 'Công Ty Tnhh Amobear Việt Nam', place: 'Hà Nội', posted: '2 tuần trước' },
+    { id: 2, title: 'Android Developer', company: 'Woori Bank', place: 'Ba Đình, Hà Nội; Quận 1, Hồ Chí Minh', posted: '9 giờ trước' },
+  ].map(card123).join('');
+  const [first, second] = job123List(html, TODAY, new Map([['123job:1', { postedAt: '2026-12-10' }]]));
+  assert.deepEqual(first, {
+    id: '1',
+    url: 'https://123job.vn/viec-lam/tin-1',
+    title: 'UI/UX Designer',
+    company: 'Công Ty TNHH Amobear Việt Nam',
+    places: [{ ward: '', region: 'Hà Nội' }],
+    postedAt: '2026-12-10',
+  });
+  assert.equal(second.postedAt, TODAY);
+  assert.deepEqual(second.places.map((place) => [place.ward.trim(), place.region.trim()]), [['Ba Đình', 'Hà Nội'], ['Quận 1', 'Hồ Chí Minh']]);
+});
+
+test('123job: chỉ nhận tin đứng tên tổ chức', () => {
+  for (const name of ['Công Ty Cổ Phần Techlead', 'Geleximco Group', 'Hệ Thống Giáo Dục Edufit', 'Ngân Hàng TMCP Sài Gòn']) assert.ok(isOrganization(name), name);
+  for (const name of ['Nguyễn Huyền', 'Trương Văn Trường', 'Tuyển Dụng News', 'Designer', 'Nhà Tuyển Dụng', '']) assert.ok(!isOrganization(name), name);
+});
+
+test('123job: tìm theo từng địa điểm bằng từ khoá chính, không mở trang chi tiết', async () => {
+  const asked = [];
+  const html = [
+    { id: 1, title: 'Android Developer', company: 'Công Ty A', place: 'Hà Nội', posted: 'Hôm qua' },
+    { id: 2, title: 'Android Developer', company: 'Minh Ngoc', place: 'Hà Nội', posted: '3 tuần trước' },
+    { id: 3, title: 'Kế toán', company: 'Công Ty B', place: 'Hà Nội', posted: 'Hôm qua' },
+  ].map(card123).join('');
+  const { store, report } = await collectAll({
+    config: { ...config, categories: [config.categories[0]], sources: [{ id: '123job', name: '123job', via: 'web', enabled: true }] },
+    store: storeWith([]), state: {}, now: NOW,
+    http: {
+      async getText(url) {
+        asked.push(decodeURIComponent(new URL(url).pathname));
+        if (url.endsWith(encodeURIComponent('Hải-Dương'))) throw new HttpError(404, 'x');
+        return html;
+      },
+    },
+  });
+  assert.deepEqual(asked, ['android', 'kotlin'].flatMap((word) => ['Hà-Nội', 'Hải-Dương', 'Hải-Phòng'].map((place) => `/việc-làm-${word}-tại-${place}`)));
+  assert.equal(report.results[0].status, 'ok');
+  assert.deepEqual(store.records.map((item) => item.key), ['123job:1']);
 });
 
 test('Jooble và Google Jobs: đọc kết quả API', () => {

@@ -97,6 +97,10 @@ test('ngày tháng tính theo giờ Việt Nam', () => {
   assert.equal(parseRelativeDate('5 giờ trước', '2026-12-28'), '2026-12-28');
   assert.equal(parseRelativeDate('hôm qua', '2026-12-28'), '2026-12-27');
   assert.equal(parseRelativeDate('', '2026-12-28'), null);
+  // Tuần và tháng chỉ là ước chừng nên giữ ngày đã lưu nếu còn hợp lý. Ngày và giờ thì chính xác, luôn lấy ngày mới.
+  assert.equal(parseRelativeDate('1 tháng trước', '2026-12-28', '2026-11-10'), '2026-11-10');
+  assert.equal(parseRelativeDate('1 tuần trước', '2026-12-28', '2026-11-10'), '2026-12-21');
+  assert.equal(parseRelativeDate('2 ngày trước', '2026-12-28', '2026-12-25'), '2026-12-26');
   assert.equal(weekStart('2026-12-27'), '2026-12-21');
   assert.equal(weekStart('2026-12-28'), '2026-12-28');
   assert.equal(addDays('2026-12-28', 5), '2027-01-02');
