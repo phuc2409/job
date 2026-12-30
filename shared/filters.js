@@ -1,4 +1,5 @@
 import { daysBetween, vnToday } from './format.js';
+import { listSources } from './sources.js';
 import { normalize } from './text.js';
 
 /** Bộ lọc của trang danh sách việc. Mọi hàm ở đây chỉ tính toán, không đụng tới giao diện. */
@@ -140,7 +141,7 @@ export function buildView(jobs, filters, context) {
       categories: each(ids(categories), (id) => ({ categories: [id] })),
       locations: each(ids(locations), (id) => ({ locations: [id] })),
       experience: each(experienceOptions.map((option) => option.value), (value) => ({ experience: [value] })),
-      sources: each(ids(sources.filter((source) => source.enabled)), (id) => ({ sources: [id] })),
+      sources: each(ids(listSources(sources).filter((source) => source.enabled)), (id) => ({ sources: [id] })),
       // Số tin có thêm khi bật công tắc, tính từ lúc công tắc đang tắt.
       related: count({ related: true }) - count({ related: false }),
       remote: count({ remote: true }) - count({ remote: false }),

@@ -1,5 +1,7 @@
 import { normalize, phraseFinder, toPhrase } from '../shared/text.js';
 
+const withoutBrackets = (title) => title.replace(/\([^)]*(?:\)|$)|\[[^\]]*(?:\]|$)/g, ' ');
+
 /** Xếp tin vào các mảng trong config/categories.js: 'core' là đúng mảng, 'related' là liên quan. */
 export function createClassifier(categories) {
   const compiled = categories.map((category) => {
@@ -38,9 +40,12 @@ export function createClassifier(categories) {
   return {
     /** → [{ id: 'android', match: 'core' }] */
     classify(title, skillNames = []) {
-      const found = phraseFinder(title);
+      const inTitle = phraseFinder(title);
+      // Trong ngoặc thường là sản phẩm hay nhóm làm việc: "UI/UX Designer (Sản Phẩm Quản Trị Kinh Doanh)". Khi
+      // phần ngoài ngoặc đã nêu đúng nghề thì chỉ xét phần đó.
+      const outside = phraseFinder(withoutBrackets(title));
       return compiled.flatMap((rule) => {
-        const match = matchOne(rule, found, skillNames);
+        const match = matchOne(rule, rule.core.some(outside) ? outside : inTitle, skillNames);
         return match ? [{ id: rule.id, match }] : [];
       });
     },

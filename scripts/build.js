@@ -47,6 +47,8 @@ const embedJson = (value) => JSON.stringify(value).replace(/</g, '\\u003c');
 
 const now = Date.parse(jobs.generatedAt) || Date.now();
 const context = { config, today: vnToday(now) };
+// Mô tả trang chỉ kể tên những nguồn đang thật sự có tin.
+const namedSources = jobs.sources.filter((source) => source.jobs && !source.rest);
 
 function bootFor(path) {
   const { page } = parsePath(path, config);
@@ -99,7 +101,7 @@ function headFor(path, meta) {
 
 function pageHtml(path) {
   const boot = bootFor(path);
-  const meta = pageMeta(path, { config, sources: jobs.sources, total: boot.view?.total, generatedAt: jobs.generatedAt });
+  const meta = pageMeta(path, { config, sources: namedSources, total: boot.view?.total, generatedAt: jobs.generatedAt });
   const parts = {
     head: headFor(path, meta),
     app: render(boot),

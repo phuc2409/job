@@ -1,7 +1,7 @@
 export const NOW = Date.parse('2026-12-28T05:00:00Z');
 export const TODAY = '2026-12-28';
 
-const web = (id, name) => ({ id, name, homepage: 'https://a.vn', via: 'web', enabled: true });
+const web = (id, name) => ({ id, name, homepage: `https://www.${id}.vn`, via: 'web', enabled: true });
 
 /**
  * Cấu hình riêng của các bài thử, cố ý không lấy từ config/. Nhờ vậy bạn thêm mảng, tắt nguồn hay đổi tỉ
@@ -49,7 +49,13 @@ export const config = {
     web('careerviet', 'CareerViet'),
     web('saramin', 'Saramin'),
     { ...web('jooble', 'Jooble'), via: 'api', env: 'JOOBLE_API_KEY', requestsPerDay: 96 },
-    { ...web('google-jobs', 'Google Jobs'), via: 'api', env: 'SERPAPI_KEY', requestsPerDay: 8, oncePerDay: true, closeAfterMissingDays: 16 },
+    {
+      ...web('google-jobs', 'Google Jobs'), via: 'api', env: 'SERPAPI_KEY', requestsPerDay: 8, oncePerDay: true, closeAfterMissingDays: 16,
+      sites: [
+        { id: 'topcv', name: 'TopCV', homepage: 'https://www.topcv.vn', enabled: true },
+        { id: 'indeed', name: 'Indeed', homepage: 'https://vn.indeed.com', enabled: true },
+      ],
+    },
   ],
   quickLinks: [{ id: 'thu', name: 'Thử', url: ({ keyword }) => `https://a.vn/tim?q=${keyword}` }],
 };

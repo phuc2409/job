@@ -11,26 +11,32 @@ export function planQueries(categories) {
   return [...queries.values()];
 }
 
-function rotate(list, offset) {
-  if (!list.length) return list;
-  const start = offset % list.length;
-  return [...list.slice(start), ...list.slice(0, start)];
-}
+const DAY = 86_400_000;
+/** Từ khoá đầu tiên của mỗi mảng được hỏi thường xuyên nhất, từ khoá của việc liên quan thưa nhất. */
+const WEIGHT = { main: 10, core: 4, related: 2 };
+/** Câu chưa hỏi bao giờ được coi như đã hỏi cách đây ngần này ngày. */
+const FIRST_WAIT_DAYS = 3;
 
 /**
- * Lượt tìm theo từng địa điểm cho các nguồn API có hạn mức. Từ khoá chính của mỗi mảng luôn được
- * chạy, phần còn lại thay phiên nhau qua các lần chạy để không vượt hạn mức.
+ * Câu hỏi theo từng địa điểm cho các nguồn API có hạn mức, câu đáng hỏi nhất đứng trước. Càng lâu chưa hỏi
+ * và từ khoá càng quan trọng thì càng được ưu tiên. Lần trước không ra tin nào thì lần sau hỏi thưa đi một nửa.
+ *   history   { 'android@ha-noi': { at: '2026-12-30T05:00:00Z', found: 8 } }
  */
-export function planPlaceQueries({ categories, locations, budget, turn }) {
-  if (budget <= 0) return [];
-  const main = [];
-  const rest = [];
-  for (const category of categories) {
-    const [first, ...others] = [...category.keywords.core, ...(category.keywords.related ?? [])];
-    for (const location of locations) main.push({ keyword: first, location });
-    for (const keyword of others) for (const location of locations) rest.push({ keyword, location });
+export function planPlaceQueries({ categories, locations, history = {}, now }) {
+  const plan = new Map();
+  for (const [tier, weight] of Object.entries(WEIGHT)) {
+    for (const location of locations) {
+      for (const { keywords } of categories) {
+        const [first, ...others] = keywords.core;
+        for (const keyword of { main: [first], core: others, related: keywords.related ?? [] }[tier]) {
+          const key = `${keyword}@${location.id}`;
+          if (plan.has(key)) continue;
+          const { at = new Date(now - FIRST_WAIT_DAYS * DAY).toISOString(), found = 1 } = history[key] ?? {};
+          const score = (now - Date.parse(at)) * weight * (found ? 1 : 0.5);
+          plan.set(key, { key, keyword, location, tier, at, found, score });
+        }
+      }
+    }
   }
-  if (main.length > budget) return rotate(main, turn * budget).slice(0, budget);
-  const spare = budget - main.length;
-  return [...main, ...rotate(rest, turn * spare).slice(0, spare)];
+  return [...plan.values()].sort((a, b) => b.score - a.score);
 }

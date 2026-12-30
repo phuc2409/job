@@ -42,6 +42,8 @@ export function toRecord(source, item, { classifier, nowIso }) {
     expiresAt: item.expiresAt ?? null,
     skills: classifier.findSkills(title, item.skills, item.description),
     ...(item.publisher ? { publisher: squish(item.publisher) } : {}),
+    // Các nơi khác cũng đăng việc này, ngoài url ở trên.
+    ...(item.links ? { links: item.links.map(({ url: link, publisher }) => ({ url: safeUrl(link), publisher: squish(publisher) })).filter((link) => link.url) } : {}),
     detailedAt: item.detailed ? nowIso : null,
     lastSeenAt: nowIso,
   };

@@ -1,6 +1,7 @@
 import { pathToFileURL } from 'node:url';
 import { config } from '../config/index.js';
 import { assertConfig } from '../shared/config-check.js';
+import { createSiteFinder, listSources } from '../shared/sources.js';
 import { normalize } from '../shared/text.js';
 import { createClassifier } from './classify.js';
 import { groupDuplicates } from './dedupe.js';
@@ -22,6 +23,25 @@ function uniquePlaces(records) {
     if (!labels.has(key)) labels.set(key, label);
   }
   return [...labels.values()].slice(0, 4);
+}
+
+/**
+ * Trả về hàm đọc các link của một tin, mỗi link ghi rõ thuộc nguồn nào. Tin đến qua API có thể nằm ở nhiều
+ * trang: link TopCV lấy qua Google Jobs thuộc nguồn TopCV, nơi không có trong cấu hình thì giữ tên của nó, và
+ * link của nguồn đang tắt bị bỏ.
+ */
+function createLinkReader(sources) {
+  const siteOf = createSiteFinder(sources);
+  const direct = new Set(sources.filter((source) => source.via === 'web').map((source) => source.id));
+  return ({ source, url, publisher, links = [] }) => {
+    if (direct.has(source)) return [{ source, url }];
+    return [{ url, publisher }, ...links].flatMap((link) => {
+      const site = siteOf(link.url);
+      if (site && !site.enabled) return [];
+      if (site && site.id !== source) return [{ source: site.id, url: link.url }];
+      return [{ source, url: link.url, ...(link.publisher ? { publisher: link.publisher } : {}) }];
+    });
+  };
 }
 
 /** Ghép các tin trùng thành một việc duy nhất để hiển thị. */
@@ -52,12 +72,11 @@ function toJob(group, { order, usdToVnd }) {
   const parents = new Set(members.flatMap((member) => member.parents));
   const locations = unique(members.flatMap((member) => member.locations)).filter((id) => sure.has(id) || !parents.has(id));
 
+  // Mỗi nơi đăng chỉ hiện một link, dù tin đến bằng nhiều đường.
   const links = new Map();
-  for (const record of [...shown].sort((a, b) => order(a.source) - order(b.source))) {
-    const id = `${record.source}|${record.publisher ?? ''}`;
-    if (!links.has(id)) {
-      links.set(id, { source: record.source, url: record.url, ...(record.publisher ? { publisher: record.publisher } : {}) });
-    }
+  for (const link of shown.flatMap((record) => record.links).sort((a, b) => order(a.source) - order(b.source))) {
+    const id = `${link.source}|${link.publisher ?? ''}`;
+    if (!links.has(id)) links.set(id, link);
   }
 
   return {
@@ -91,10 +110,14 @@ export function buildPublicData({ config: settings, store, now = Date.now() }) {
   const locator = createLocator(locations);
   const today = vnDate(now);
   const enabled = new Set(sources.filter((source) => source.enabled).map((source) => source.id));
-  const order = (id) => sources.findIndex((source) => source.id === id);
+  const listed = listSources(sources);
+  const order = (id) => listed.findIndex((source) => source.id === id);
+  const linksOf = createLinkReader(sources);
 
   const items = store.records
     .filter((record) => enabled.has(record.source))
+    .map((record) => ({ ...record, links: linksOf(record) }))
+    .filter((record) => record.links.length)
     .map((record) => {
       const ids = locator.locate(record.places, record.title);
       return {
@@ -111,24 +134,29 @@ export function buildPublicData({ config: settings, store, now = Date.now() }) {
   const sortKey = (job) => `${job.postedAt ?? vnDate(job.firstSeenAt)}|${job.firstSeenAt}|${job.id}`;
   jobs.sort((a, b) => (sortKey(a) < sortKey(b) ? 1 : -1));
 
+  const published = jobs.filter((job) => !job.closed).map(({ closed, ...job }) => job);
+
   // Là null khi chưa lấy tin lần nào.
   const generatedAt = store.updatedAt;
   return {
     jobs: {
       schema: 1,
       generatedAt,
-      sources: sources
+      sources: listed
         .filter((source) => source.enabled)
-        .map(({ id, name, homepage }) => ({
+        .map(({ id, name, homepage, through, rest }) => ({
           id,
           name,
           homepage,
-          status: store.sources[id]?.status ?? 'pending',
-          lastOkAt: store.sources[id]?.lastOkAt ?? null,
+          ...(through ? { through: sources.find((source) => source.id === through).name } : {}),
+          ...(rest ? { rest } : {}),
+          status: store.sources[through ?? id]?.status ?? 'pending',
+          lastOkAt: store.sources[through ?? id]?.lastOkAt ?? null,
+          jobs: published.filter((job) => job.links.some((link) => link.source === id)).length,
         }))
         // Nguồn chưa có khoá API thì chưa lấy được tin nào, không kể ra với người xem.
         .filter(({ status, lastOkAt }) => status !== 'missing-key' || lastOkAt),
-      jobs: jobs.filter((job) => !job.closed).map(({ closed, ...job }) => job),
+      jobs: published,
     },
     stats: buildStats({ jobs, categories, locations, trackingSince: store.trackingSince, today, generatedAt }),
   };

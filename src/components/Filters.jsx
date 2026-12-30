@@ -2,6 +2,7 @@ import { ChevronDown, SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { config } from '../../config/index.js';
 import { countActive, daysOptions, defaultFilters, experienceOptions, salaryOptions } from '../../shared/filters.js';
+import { listSources } from '../../shared/sources.js';
 import { useSources } from '../lib/data.js';
 
 const { categories } = config;
@@ -73,7 +74,8 @@ function relatedHint(selected) {
 }
 
 export function FilterFields({ filters, counts, onChange }) {
-  const sources = useSources();
+  // Nguồn chưa có tin nào thì bấm vào cũng không ra gì, nên không liệt kê.
+  const sources = useSources().filter((source) => source.jobs !== 0 || filters.sources.includes(source.id));
   return (
     <div className="filters">
       <div className="filter-group">
@@ -184,7 +186,7 @@ export function ActiveFilters({ filters, onChange }) {
       label: value === 'none' ? 'Không ghi kinh nghiệm' : `${labelOf(experienceOptions, value)} kinh nghiệm`,
       change: { experience: without(filters.experience, value) },
     })),
-    ...config.sources
+    ...listSources(config.sources)
       .filter((source) => filters.sources.includes(source.id))
       .map((source) => ({ label: source.name, change: { sources: without(filters.sources, source.id) } })),
   ].filter(Boolean);

@@ -38,7 +38,7 @@ export function checkConfig({ categories, locations, sources, quickLinks }) {
 
   checkIds(categories, 'Mảng', errors);
   checkIds(locations, 'Địa điểm', errors);
-  checkIds(sources, 'Nguồn', errors);
+  checkIds(sources.flatMap((source) => [source, ...(source.sites ?? [])]), 'Nguồn', errors);
   checkIds(quickLinks, 'Nút tìm tiếp', errors);
 
   for (const category of categories) {
@@ -83,7 +83,11 @@ export function checkConfig({ categories, locations, sources, quickLinks }) {
     const where = `Nguồn "${source.name ?? source.id}"`;
     if (!['web', 'api'].includes(source.via)) errors.push(`${where}: via phải là 'web' hoặc 'api'.`);
     if (source.via === 'api' && !isText(source.env)) errors.push(`${where}: nguồn API cần khai báo env.`);
-    if (typeof source.enabled !== 'boolean') errors.push(`${where}: enabled phải là true hoặc false.`);
+    for (const site of [source, ...(source.sites ?? [])]) {
+      const name = `Nguồn "${site.name ?? site.id}"`;
+      if (typeof site.enabled !== 'boolean') errors.push(`${name}: enabled phải là true hoặc false.`);
+      if (!URL.canParse(site.homepage)) errors.push(`${name}: homepage phải là địa chỉ đầy đủ, ví dụ https://www.topcv.vn.`);
+    }
   }
 
   for (const link of quickLinks) {

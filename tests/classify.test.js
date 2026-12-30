@@ -18,6 +18,15 @@ describe('xếp loại theo config/categories.js', { skip: rules.length < 2 && '
     ]) assert.equal(verdict(title, 'android'), 'core', title);
   });
 
+  test('chữ trong ngoặc không làm loại một việc đã nêu đúng nghề ở ngoài ngoặc', () => {
+    // Tin thật của MISA trên TopCV, từng bị loại oan vì chữ "Kinh Doanh".
+    assert.equal(verdict('UI/UX Designer (Sản Phẩm Quản Trị Kinh Doanh)', 'ui-ux'), 'core');
+    assert.equal(verdict('[Marketing] Android Developer', 'android'), 'core');
+    assert.equal(verdict('Nhân viên kinh doanh (mảng UI/UX)', 'ui-ux'), null);
+    assert.equal(verdict('Giảng viên (Android)', 'android'), 'related');
+    assert.equal(verdict('Product Designer (Nội thất)', 'ui-ux', ['Figma']), null);
+  });
+
   test('Android: tên chung chung thì xét kỹ năng', () => {
     assert.equal(verdict('Mobile Developer (Meey Chat)', 'android', ['Flutter']), 'related');
     assert.equal(verdict('KỸ SƯ IT/ PHÁT TRIỂN ỨNG DỤNG ĐIỆN THOẠI', 'android'), 'related');
@@ -77,6 +86,8 @@ describe('xếp loại theo config/categories.js', { skip: rules.length < 2 && '
     assert.equal(verdict('Nhân Viên Thiết Kế Đồ Họa (Graphic Designer)', 'ui-ux'), 'related');
     assert.equal(verdict('Product Designer', 'ui-ux', ['Photoshop']), 'related');
     assert.equal(verdict('Product Owner (UI/UX)', 'ui-ux'), 'related');
+    assert.equal(verdict('Tuyển Thực Tập Sinh UX Writing Sáng Tạo Nội Dung Số', 'ui-ux', ['Figma']), 'related');
+    assert.equal(verdict('Thiết kế bộ nhận diện sản phẩm, branding - in ấn, hỗ trợ UI/UX', 'ui-ux'), 'related');
     assert.equal(verdict('NHAN VIEN THIET KE DO HOA', 'ui-ux'), 'related', 'viết không dấu');
     for (const title of [
       'Nhân viên là ủi',

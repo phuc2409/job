@@ -1,5 +1,6 @@
 import { daysOptions, defaultFilters, experienceOptions, salaryOptions, sortOptions } from './filters.js';
 import { formatDate, vnToday } from './format.js';
+import { listSources } from './sources.js';
 import { joinVi } from './text.js';
 
 /**
@@ -46,7 +47,7 @@ export function readFilters(url, config) {
     salary: one('luong', salaryOptions, defaultFilters.salary),
     experience: list('kn', experienceOptions.map((option) => option.value)),
     days: one('ngay', daysOptions, defaultFilters.days),
-    sources: list('nguon', idsOf(config.sources)),
+    sources: list('nguon', idsOf(listSources(config.sources))),
     sort: one('xep', sortOptions, defaultFilters.sort),
   };
 }

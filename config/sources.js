@@ -6,6 +6,8 @@
  *
  *   id       Trùng với tên tệp trong pipeline/sources/.
  *   via      'web': đọc trang công khai.   'api': dùng API, cần khoá đặt trong biến môi trường env.
+ *   sites    (tuỳ chọn) Các trang có tin đi qua nguồn này. Mỗi trang hiện thành một nguồn riêng trong bộ
+ *            lọc và có công tắc enabled riêng. Thêm trang mới chỉ cần thêm một dòng.
  *   terms    Ghi chú về điều khoản của nguồn, để bạn cân nhắc khi bật hoặc tắt.
  */
 export const sources = [
@@ -59,12 +61,20 @@ export const sources = [
     via: 'api',
     env: 'SERPAPI_KEY',
     enabled: true,
-    // Gói miễn phí của SerpApi cho 250 lượt mỗi tháng, nên chỉ chạy một lần mỗi ngày.
+    // Gói miễn phí của SerpApi cho 250 lượt mỗi tháng, nên chỉ chạy một lần mỗi ngày. Số lượt mỗi ngày được
+    // tự chia đều theo số lượt còn lại, con số này chỉ dùng khi không hỏi được SerpApi.
     requestsPerDay: 8,
     oncePerDay: true,
     // Từ khoá phụ chạy luân phiên qua nhiều ngày nên phải chờ lâu hơn mới coi là tin đã đóng.
     closeAfterMissingDays: 16,
     terms: 'Lấy qua dịch vụ SerpApi, cần đăng ký khoá tại serpapi.com.',
+    // Các trang này chặn đọc trực tiếp nhưng có gửi một phần tin cho Google.
+    sites: [
+      { id: 'topcv', name: 'TopCV', homepage: 'https://www.topcv.vn', enabled: true },
+      { id: 'indeed', name: 'Indeed', homepage: 'https://vn.indeed.com', enabled: true },
+      { id: 'linkedin', name: 'LinkedIn', homepage: 'https://www.linkedin.com/jobs', enabled: true },
+      { id: 'itviec', name: 'ITviec', homepage: 'https://itviec.com', enabled: true },
+    ],
   },
   {
     id: '123job',
@@ -81,7 +91,8 @@ export const sources = [
 /**
  * NÚT "TÌM TIẾP TRÊN TRANG KHÁC"
  *
- * Các trang này chặn truy cập tự động hoặc cần đăng nhập, nên trang chỉ mở sẵn kết quả tìm kiếm.
+ * Các trang này chặn truy cập tự động hoặc cần đăng nhập, ở đây chỉ lấy được một phần tin qua Google Jobs.
+ * Nút mở sẵn kết quả tìm kiếm để người xem tự tìm phần còn lại.
  * url nhận từ khoá, địa điểm (có thể không có) và trả về địa chỉ. slug() bỏ dấu và nối bằng gạch ngang.
  */
 export const quickLinks = [
@@ -101,6 +112,11 @@ export const quickLinks = [
       const code = location?.searchIds?.itviec;
       return `https://itviec.com/it-jobs/${slug(keyword)}${code ? `/${code}` : ''}`;
     },
+  },
+  {
+    id: 'indeed',
+    name: 'Indeed',
+    url: ({ keyword, location }) => `https://vn.indeed.com/jobs?${new URLSearchParams({ q: keyword, l: location?.name ?? '' })}`,
   },
   {
     id: 'linkedin',

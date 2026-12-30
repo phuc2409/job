@@ -137,3 +137,7 @@ tbody th {
 .sources-table td {
   color: var(--ink-2);
 }
+
+.sources-table .hint {
+  font-weight: 400;
+}

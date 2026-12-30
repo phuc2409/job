@@ -8,7 +8,7 @@ const { categories, locations, quickLinks } = config;
 const categoryOptions = categories.map(({ id, shortName }) => ({ value: id, label: shortName }));
 const locationOptions = locations.map(({ id, name }) => ({ value: id, label: name }));
 
-/** Mở sẵn kết quả tìm kiếm trên các trang không cho lấy tin tự động. */
+/** Mở sẵn kết quả tìm kiếm trên các trang mà ở đây không có đủ tin. */
 export function SearchElsewhere({ categoryId = categories[0].id, locationId = locations[0].id }) {
   const [chosen, setChosen] = useState({ categoryId, locationId });
   const [keyword] = categories.find((category) => category.id === chosen.categoryId).keywords.core;
@@ -17,7 +17,7 @@ export function SearchElsewhere({ categoryId = categories[0].id, locationId = lo
   return (
     <section className="elsewhere" aria-labelledby="elsewhere-title">
       <h2 id="elsewhere-title">Tìm tiếp trên trang khác</h2>
-      <p>Các trang này không cho lấy tin tự động. Nút dưới đây mở sẵn kết quả tìm kiếm của họ.</p>
+      <p>Danh sách ở trên chưa có hết tin của các trang này. Nút dưới đây mở sẵn kết quả tìm kiếm của họ.</p>
       <div className="elsewhere-row">
         <Select inline label="Việc" value={chosen.categoryId} options={categoryOptions} onChange={(id) => setChosen({ ...chosen, categoryId: id })} />
         <Select inline label="tại" value={chosen.locationId} options={locationOptions} onChange={(id) => setChosen({ ...chosen, locationId: id })} />

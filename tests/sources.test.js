@@ -14,7 +14,10 @@ import { parseJob as joobleJob } from '../pipeline/sources/jooble.js';
 import { parseList as saraminList } from '../pipeline/sources/saramin.js';
 import { parseJob as vnwJob } from '../pipeline/sources/vietnamworks.js';
 import { createWebSource } from '../pipeline/sources/web.js';
-import { config, NOW, record, storeWith, TODAY } from './helpers.js';
+import { createSiteFinder } from '../shared/sources.js';
+import { config, NOW, only, record, storeWith, TODAY } from './helpers.js';
+
+const siteOf = createSiteFinder(config.sources);
 
 // Các đoạn HTML dưới đây giữ nguyên cấu trúc của trang thật, còn nội dung là ví dụ.
 
@@ -138,11 +141,97 @@ test('Jooble và Google Jobs: đọc kết quả API', () => {
     title: 'Android Developer', company_name: 'Công ty F', location: 'Hải Phòng', via: 'qua TopCV', share_link: 'https://google.com/x',
     detected_extensions: { posted_at: '3 ngày trước', salary: '15 Tr–20 Tr ₫ một tháng', work_from_home: true },
     apply_options: [{ title: 'Jooble', link: 'https://vn.jooble.org/1' }, { title: 'TopCV', link: 'https://www.topcv.vn/1' }],
-  }, '2026-12-28');
+  }, '2026-12-28', siteOf);
   assert.equal(google.url, 'https://www.topcv.vn/1');
   assert.equal(google.publisher, 'TopCV');
   assert.equal(google.postedAt, '2026-12-25');
   assert.equal(google.remote, true);
+});
+
+test('Google Jobs: giữ link của mọi trang quen thuộc, không có thì lấy nơi đăng gốc', () => {
+  const linksOf = (...options) => {
+    const { url, publisher, links } = googleJob({
+      title: 'Android Developer', company_name: 'A', location: 'Hà Nội', via: 'qua Google', share_link: 'https://google.com/x',
+      apply_options: options.map(([title, link]) => ({ title, link })),
+    }, TODAY, siteOf);
+    return [{ url, publisher }, ...links].map((link) => link.publisher);
+  };
+  const [indeed, topcv, other, repost] = [
+    ['Indeed', 'https://vn.indeed.com/viewjob?jk=1'], ['TopCV', 'https://www.topcv.vn/1'], ['Tuyển dụng ABC', 'https://abc.vn/viec/1'], ['BeBee', 'https://bebee.com/1'],
+  ];
+  assert.deepEqual(linksOf(repost, other, indeed, topcv, indeed), ['Indeed', 'TopCV']);
+  assert.deepEqual(linksOf(repost, other), ['Tuyển dụng ABC']);
+  assert.deepEqual(linksOf(repost), ['BeBee']);
+  assert.deepEqual(linksOf(['Hỏng', 'không phải link']), ['Google']);
+});
+
+/** Chạy nguồn Google Jobs thật với SerpApi giả. answers là { 'câu hỏi': [số tin ở từng trang kết quả] }. */
+async function runGoogle({ answers = {}, account, state = {}, now = NOW }) {
+  const asked = [];
+  const http = {
+    async getJson(url) {
+      const { pathname, searchParams } = new URL(url);
+      if (pathname === '/account.json') {
+        if (!account) throw new HttpError(500, 'API SerpApi');
+        return account;
+      }
+      const page = Number(searchParams.get('next_page_token') ?? 0);
+      const query = searchParams.get('q');
+      asked.push(page ? `${query}, trang ${page + 1}` : query);
+      const count = answers[query]?.[page];
+      if (!count) return { error: "Google hasn't returned any results for this query." };
+      return {
+        jobs_results: Array.from({ length: count }, (_, index) => ({
+          title: 'Android Developer', company_name: `${query} ${page} ${index}`,
+          // Hỏi việc ở Hải Dương thì Google hay trả về việc ở Hà Nội.
+          location: query.includes('Hải Phòng') ? 'Hải Phòng' : 'Hà Nội',
+          apply_options: [{ title: 'TopCV', link: 'https://www.topcv.vn/1' }],
+        })),
+        serpapi_pagination: { next_page_token: String(page + 1) },
+      };
+    },
+  };
+  const result = await collectAll({ config: only('google-jobs'), store: storeWith([]), state, env: { SERPAPI_KEY: 'x' }, http, now });
+  return { asked, ...result, status: result.report.results[0].status };
+}
+
+test('Google Jobs: đọc sâu từ khoá chính, dừng ở trang ít tin, chia đều lượt còn lại trong tháng', async () => {
+  const answers = { 'android Hà Nội': [10, 8, 9, 9], 'ui ux Hà Nội': [10, 3], 'android Hải Dương': [1], 'android Hải Phòng': [2] };
+  const account = { total_searches_left: 21, plan_renewal_date: '2026-12-30' };
+  const { asked, store, state, status } = await runGoogle({ answers, account });
+  assert.deepEqual(asked, [
+    'android Hà Nội', 'android Hà Nội, trang 2', 'android Hà Nội, trang 3', 'ui ux Hà Nội', 'ui ux Hà Nội, trang 2',
+    'android Hải Dương', 'ui ux Hải Dương', 'android Hải Phòng', 'ui ux Hải Phòng', 'kotlin Hà Nội',
+  ]);
+  assert.equal(status, 'ok');
+  assert.equal(store.records.length, 43);
+  const { used, history } = state.quota['google-jobs'];
+  assert.equal(used, 10);
+  assert.deepEqual([history['android@ha-noi'].found, history['android@hai-duong'].found, history['android@hai-phong'].found], [27, 0, 2]);
+});
+
+test('Google Jobs: không xem được tài khoản thì dùng số lượt trong cấu hình, hết lượt thì bỏ qua', async () => {
+  assert.equal((await runGoogle({})).asked.length, 8);
+  const empty = await runGoogle({ account: { total_searches_left: 0, plan_renewal_date: '2027-01-20' } });
+  assert.deepEqual([empty.asked.length, empty.status], [0, 'skipped']);
+  assert.equal((await runGoogle({ account: { total_searches_left: 3, plan_renewal_date: '2027-01-20' } })).asked.length, 1);
+});
+
+test('Google Jobs: qua nhiều ngày thì câu nào cũng tới lượt, câu ra nhiều tin được hỏi nhiều nhất', async () => {
+  const answers = { 'android Hà Nội': [10, 8, 4], 'ui ux Hà Nội': [10, 9, 6] };
+  const times = {};
+  let state = {};
+  for (let day = 0; day < 28; day += 1) {
+    const now = NOW + day * 86_400_000;
+    const result = await runGoogle({ answers, state, now, account: { total_searches_left: 70, plan_renewal_date: new Date(now + 10 * 86_400_000).toISOString().slice(0, 10) } });
+    assert.equal(result.asked.length, 7);
+    state = result.state;
+    for (const query of result.asked) times[query] = (times[query] ?? 0) + 1;
+  }
+  assert.ok(times['android Hà Nội'] >= 9, 'từ khoá chính ít nhất ba ngày một lần');
+  assert.ok(times['android Hà Nội'] > times['android Hải Phòng']);
+  assert.ok(times['android Hải Phòng'] >= 2 * times['flutter Hải Phòng'], 'cùng không ra tin thì từ khoá chính vẫn được hỏi nhiều hơn');
+  assert.equal(Object.keys(times).filter((query) => !query.includes(', trang')).length, 27);
 });
 
 test('trang chi tiết: đọc JobPosting, bỏ qua thẻ hỏng', () => {

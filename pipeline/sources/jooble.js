@@ -35,10 +35,6 @@ export async function collect(ctx) {
         { robots: false, label: 'API Jooble' },
       );
     });
-    for (const raw of result?.jobs ?? []) {
-      const job = parseJob(raw);
-      ctx.stats.scanned += 1;
-      if (ctx.isWanted(job)) ctx.add(job);
-    }
+    if (result) query.found = ctx.addWanted((result.jobs ?? []).map(parseJob), query.location);
   }
 }

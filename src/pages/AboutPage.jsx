@@ -36,6 +36,7 @@ export function AboutPage() {
   const { now } = useApp();
   const sources = useSources();
   const install = useInstall();
+  const daily = config.sources.filter((source) => source.oncePerDay && sources.some(({ id }) => id === source.id));
   const subjects = joinVi(categories.map((category) => inSentence(category.name)));
   const places = joinVi(locations.map((location) => location.name));
   const split = locations.filter((location) => location.within);
@@ -49,7 +50,11 @@ export function AboutPage() {
       </p>
 
       <h2>Tin lấy từ đâu</h2>
-      <p>Trang tự cập nhật {collecting.runsPerDay} lần mỗi ngày từ các nguồn dưới đây. Bấm vào một việc sẽ mở tin gốc ở nơi đăng tuyển.</p>
+      <p>
+        Trang tự cập nhật {collecting.runsPerDay} lần mỗi ngày từ các nguồn dưới đây.
+        {daily.length > 0 && ` Riêng tin qua ${joinVi(daily.map((source) => source.name))} cập nhật mỗi ngày một lần.`} Bấm vào một việc sẽ mở tin gốc ở nơi
+        đăng tuyển.
+      </p>
       <table className="sources-table">
         <thead>
           <tr>
@@ -63,6 +68,7 @@ export function AboutPage() {
             <tr key={source.id}>
               <th scope="row">
                 <a href={source.homepage} target="_blank" rel="noopener">{source.name}</a>
+                {source.through && <span className="hint"> qua {source.through}</span>}
               </th>
               <td>{statusText[source.status]}</td>
               <td>{source.lastOkAt ? formatAgo(source.lastOkAt, now) : 'Chưa có'}</td>

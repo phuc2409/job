@@ -164,7 +164,7 @@ Nếu không thấy nút **Import from cURL** thì điền tay:
 |---|---|---|
 | CareerLink, VietnamWorks, CareerViet, Saramin, 123job | Đọc trang tuyển dụng công khai | Không |
 | Jooble | API chính thức, 100 lượt mỗi ngày | `JOOBLE_API_KEY` |
-| Google Jobs | Dịch vụ SerpApi, 250 lượt mỗi tháng | `SERPAPI_KEY` |
+| TopCV, Indeed, LinkedIn, ITviec và các trang khác có trên Google Jobs | Dịch vụ SerpApi, 250 lượt mỗi tháng | `SERPAPI_KEY` |
 
 Thiếu khoá nào thì nguồn đó tự bỏ qua và không hiện trên trang, các nguồn khác vẫn chạy. Cả hai khoá đều miễn phí và rất nên có, vì Jooble và Google Jobs gom tin từ nhiều trang khác, gồm cả tin ở các tỉnh.
 
@@ -178,7 +178,15 @@ Thiếu khoá nào thì nguồn đó tự bỏ qua và không hiện trên trang
 - Trên GitHub: **Settings → Secrets and variables → Actions → New repository secret**, tên phải viết đúng như trong bảng.
 - Trên máy: chép `.env.example` thành `.env` rồi điền vào. Tệp `.env` không được đưa lên GitHub.
 
-**Tắt một nguồn:** đổi `enabled: true` thành `enabled: false` trong `config/sources.js` rồi đẩy lên. Mọi tin của nguồn đó biến mất khỏi trang ở lần xuất bản ngay sau đó.
+**Tắt một nguồn:** đổi `enabled: true` thành `enabled: false` trong `config/sources.js` rồi đẩy lên. Mọi tin của nguồn đó biến mất khỏi trang ở lần xuất bản ngay sau đó. TopCV, Indeed, LinkedIn và ITviec cũng có `enabled` riêng, nằm trong mục `sites` của Google Jobs.
+
+**Riêng TopCV, Indeed, LinkedIn, ITviec:** các trang này chặn đọc trực tiếp, nên ở đây chỉ có phần tin mà họ gửi cho Google Jobs, không phải toàn bộ. ITviec gửi rất ít. Tin được cập nhật mỗi ngày một lần, ở lượt chạy đầu tiên trong ngày. Số lượt miễn phí được chia đều tới cuối tháng, nên bạn không phải canh.
+
+Muốn một trang khác trên Google Jobs cũng hiện thành nguồn riêng trong bộ lọc, thêm một dòng vào mục `sites`:
+
+```js
+{ id: 'glints', name: 'Glints', homepage: 'https://glints.com', enabled: true },
+```
 
 **Riêng 123job:** trang này chặn chương trình tự động ở trang chi tiết, nên chỉ đọc được trang kết quả. Tin chỉ có ở đây vì vậy thường thiếu lương, hạn nộp và kỹ năng. 123job còn gom cả bài đăng trên mạng xã hội, nên chỉ những tin đứng tên một tổ chức mới được nhận.
 
@@ -186,7 +194,7 @@ Thiếu khoá nào thì nguồn đó tự bỏ qua và không hiện trên trang
 
 VietnamWorks, CareerViet, Saramin và 123job có điều khoản không cho sao chép hoặc thu thập nội dung. CareerLink cấm sao chép nội dung biên tập khi chưa được đồng ý. Trang này chỉ hiện tên việc, công ty, địa điểm, lương, kinh nghiệm, kỹ năng, ngày đăng, hạn nộp và luôn dẫn về tin gốc, không chép mô tả công việc. Dù vậy, họ vẫn có quyền yêu cầu gỡ hoặc chặn truy cập. Khi nhận được yêu cầu, hãy tắt nguồn đó như hướng dẫn ở trên.
 
-Chương trình lấy tin tuân theo `robots.txt`, nghỉ 2 giây giữa hai lần truy cập cùng một trang, tự xưng là chương trình tự động, và dừng lại khi bị chặn. TopCV, ITviec và LinkedIn chặn truy cập tự động hoặc cần đăng nhập, nên trang chỉ có nút mở sẵn kết quả tìm kiếm ở đó.
+Chương trình lấy tin tuân theo `robots.txt`, nghỉ 2 giây giữa hai lần truy cập cùng một trang, tự xưng là chương trình tự động, và dừng lại khi bị chặn. TopCV, Indeed, LinkedIn và ITviec chặn truy cập tự động hoặc cần đăng nhập, nên chương trình không đọc thẳng các trang này. Muốn xem phần tin không có trên Google Jobs thì dùng các nút ở mục **Tìm tiếp trên trang khác**, cuối trang danh sách việc.
 
 ## Báo việc mới qua Telegram
 

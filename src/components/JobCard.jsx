@@ -4,17 +4,16 @@ import { postedOn } from '../../shared/filters.js';
 import {
   describePlaces, formatDate, formatDeadline, formatExperience, formatFirstSeen, formatPosted, formatSalary, formatSalaryApprox, vnToday,
 } from '../../shared/format.js';
+import { listSources } from '../../shared/sources.js';
 import { joinVi } from '../../shared/text.js';
 import { categoryIcons } from '../lib/icons.js';
 import { isOn, toggle, useShelf } from '../lib/shelf.js';
 
-const { categories, locations, sources } = config;
+const { categories, locations } = config;
+const sources = listSources(config.sources);
 const MAX_SKILLS = 4;
 
 const linkName = (link) => link.publisher ?? sources.find((source) => source.id === link.source)?.name ?? link.source;
-
-/** Một tin VietnamWorks có thể đến bằng hai đường, đọc thẳng và qua Google Jobs. Chỉ hiện link đầu tiên. */
-const distinctLinks = (links) => links.filter((link, index) => links.findIndex((other) => linkName(other) === linkName(link)) === index);
 
 function Place({ job }) {
   const { names, details, others } = describePlaces(job, locations);
@@ -63,7 +62,7 @@ export function JobCard({ job, today, unseen = false, closed = false }) {
   const Icon = categoryIcons[category?.icon] ?? Briefcase;
   const deadline = closed ? null : formatDeadline(job.expiresAt, today);
   const facts = [formatExperience(job.experience), job.skills.slice(0, MAX_SKILLS).join(', ')].filter(Boolean);
-  const [first, ...moreLinks] = distinctLinks(job.links);
+  const [first, ...moreLinks] = job.links;
 
   return (
     <article className={closed ? 'job is-closed' : 'job'}>

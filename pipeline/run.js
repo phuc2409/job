@@ -107,15 +107,19 @@ export async function collectAll({ config, store, state, env = {}, http, now = D
 
       if (source.via === 'api' && !apiKey) return finish('missing-key', `Chưa có khoá ${source.env}`);
 
-      const usage = quota[source.id]?.day === today ? { ...quota[source.id] } : { day: today, used: 0, turns: quota[source.id]?.turns ?? 0 };
+      const last = quota[source.id];
+      const usage = { day: today, used: last?.day === today ? last.used : 0, history: last?.history ?? {} };
+      const usedBefore = usage.used;
+      let allowance = Infinity;
       if (source.via === 'api') {
+        allowance = budgetFor(source, usage, collecting.runsPerDay);
         if (source.oncePerDay && usage.used > 0) return finish('skipped', 'Hôm nay đã chạy, chờ tới ngày mai');
-        if (budgetFor(source, usage, collecting.runsPerDay) === 0) return finish('skipped', 'Đã dùng hết lượt gọi hôm nay');
+        if (!allowance) return finish('skipped', 'Đã dùng hết lượt gọi hôm nay');
       }
 
       const keep = (record) => records.set(record.key, { ...record, lastSeenAt: nowIso });
       const ctx = {
-        queries, locations, http, classifier, locator, collecting, known, stats, apiKey, nowIso, today, keep,
+        queries, locations, sources, http, classifier, locator, collecting, known, stats, apiKey, nowIso, today, keep,
         add(item) {
           const record = toRecord(source.id, item, { classifier, nowIso });
           if (record) records.set(record.key, record);
@@ -127,15 +131,35 @@ export async function collectAll({ config, store, state, env = {}, http, now = D
           if (!classifier.classify(item.title, skills).length) return false;
           return locator.locate(item.places, item.title).length > 0 || item.remote === true || isRemoteJob(item);
         },
-        placeQueries() {
-          const plan = planPlaceQueries({
-            categories, locations, budget: budgetFor(source, usage, collecting.runsPerDay), turn: usage.turns,
-          });
-          usage.turns += 1;
-          return plan;
+        /** Nhận những tin phù hợp trong một trang kết quả, trả về số tin nằm ở đúng địa điểm đang hỏi. */
+        addWanted(items, location) {
+          stats.scanned += items.length;
+          const wanted = items.filter(ctx.isWanted);
+          wanted.forEach(ctx.add);
+          return wanted.filter((item) => locator.locate(item.places, item.title).includes(location.id)).length;
+        },
+        /**
+         * Lần lượt đưa ra câu cần hỏi cho tới khi hết lượt. Nguồn ghi số tin tìm được ở địa điểm đó vào
+         * query.found, để trống nghĩa là chưa hỏi được và lần sau sẽ hỏi lại.
+         */
+        *placeQueries() {
+          const plan = planPlaceQueries({ categories, locations, history: usage.history, now });
+          usage.history = Object.fromEntries(plan.map(({ key, at, found }) => [key, { at, found }]));
+          for (const { key, keyword, location, tier } of plan) {
+            if (allowance <= 0 || guard.stopped) return;
+            const query = { keyword, location, tier };
+            yield query;
+            if (query.found !== undefined) usage.history[key] = { at: nowIso, found: query.found };
+          }
+        },
+        /** Số lượt còn được gọi trong lần chạy này. Nguồn biết con số chính xác hơn thì đặt lại bằng allow(). */
+        left: () => allowance,
+        allow(count) {
+          allowance = count;
         },
         spend() {
           usage.used += 1;
+          allowance -= 1;
         },
         attempt: guard.attempt,
         isStopped: () => guard.stopped,
@@ -145,6 +169,7 @@ export async function collectAll({ config, store, state, env = {}, http, now = D
         const { collect } = await load(source.id);
         await collect(ctx);
         if (guard.error) return finishWith(guard.error);
+        if (source.via === 'api' && usage.used === usedBefore) return finish('skipped', 'Đã hết lượt gọi miễn phí');
         // Trang tuyển dụng lớn không thể không có tin nào. Coi là lỗi để tin cũ không bị đóng oan.
         if (source.via === 'web' && !stats.scanned && !records.size) {
           return finish('error', 'Không đọc được tin nào, có thể trang này vừa chặn hoặc đổi cấu trúc');

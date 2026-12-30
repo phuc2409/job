@@ -89,6 +89,39 @@ test('xuất bản: tắt một nguồn thì tin của nguồn đó biến mất
   assert.ok(!data.sources.some((source) => source.id === 'careerviet'));
 });
 
+test('xuất bản: tin qua Google Jobs được kể theo trang đăng tin, tắt trang nào thì mất link trang đó', () => {
+  const seen = (url, links = [], extra = {}) => record({ source: 'google-jobs', url, publisher: 'Tên trên Google', links, ...extra });
+  const records = [
+    seen('https://www.topcv.vn/viec-lam/1', [{ url: 'https://jobs.vn.indeed.com/viewjob?jk=2', publisher: 'Indeed' }], { company: 'Một' }),
+    seen('https://www.topcv.vn/viec-lam/3', [], { company: 'Hai' }),
+    seen('https://tuyendung.cong-ty.vn/4', [], { company: 'Ba' }),
+    seen('https://www.vietnamworks.vn/5', [], { company: 'Bốn' }),
+    record({ source: 'vietnamworks', url: 'https://www.vietnamworks.vn/5-jv', company: 'Bốn' }),
+  ];
+  const linksIn = (settings) => Object.fromEntries(publish(records, settings).jobs.jobs.map((job) => [job.company, job.links.map((link) => link.publisher ?? link.source)]));
+  assert.deepEqual(linksIn(config), { Một: ['topcv', 'indeed'], Hai: ['topcv'], Ba: ['Tên trên Google'], Bốn: ['vietnamworks'] });
+
+  const without = { ...config, sources: config.sources.map((source) => (source.sites ? { ...source, sites: source.sites.map((site) => ({ ...site, enabled: site.id !== 'topcv' })) } : source)) };
+  assert.deepEqual(linksIn(without), { Một: ['indeed'], Ba: ['Tên trên Google'], Bốn: ['vietnamworks'] });
+
+  const off = { ...config, sources: config.sources.map((source) => (source.sites ? { ...source, enabled: false } : source)) };
+  assert.deepEqual(linksIn(off), { Bốn: ['vietnamworks'] }, 'tắt Google Jobs thì mất hết tin đi qua đó');
+  assert.ok(!publish(records, off).jobs.sources.some((source) => ['topcv', 'indeed', 'google-jobs'].includes(source.id)));
+
+  const checked = { sources: { 'google-jobs': { status: 'ok', lastOkAt: '2026-12-28T00:00:00.000Z' } } };
+  const listed = publish(records, only('google-jobs'), checked).jobs.sources;
+  assert.deepEqual(listed.map(({ id, name, status, through, jobs }) => [id, name, status, through, jobs]), [
+    ['topcv', 'TopCV', 'ok', 'Google Jobs', 2], ['indeed', 'Indeed', 'ok', 'Google Jobs', 1], ['google-jobs', 'Trang khác (Google Jobs)', 'ok', undefined, 2],
+  ]);
+});
+
+test('xuất bản: nguồn đọc thẳng luôn giữ link của chính nó, dù một nguồn đang tắt dùng cùng tên miền', () => {
+  const [careerlink, vietnamworks] = config.sources;
+  const settings = { ...config, sources: [{ ...careerlink, enabled: false }, { ...vietnamworks, homepage: careerlink.homepage }] };
+  const { jobs } = publish([record({ source: 'vietnamworks', url: `${careerlink.homepage}/1` })], settings).jobs;
+  assert.deepEqual(jobs.map((job) => job.links.map((link) => link.source)), [['vietnamworks']]);
+});
+
 test('xuất bản: nguồn chưa có khoá API thì không kể ra với người xem', () => {
   const lastOkAt = '2026-12-27T00:00:00.000Z';
   const sources = {
@@ -97,7 +130,12 @@ test('xuất bản: nguồn chưa có khoá API thì không kể ra với ngư�
     'google-jobs': { status: 'missing-key', lastOkAt },
   };
   const listed = publish([], only('careerlink', 'saramin', 'jooble', 'google-jobs'), { sources }).jobs.sources;
-  assert.deepEqual(listed.map(({ id, status }) => [id, status]), [['careerlink', 'blocked'], ['saramin', 'pending'], ['google-jobs', 'missing-key']]);
+  assert.deepEqual(listed.map(({ id, status }) => [id, status]), [
+    ['careerlink', 'blocked'], ['saramin', 'pending'], ['topcv', 'missing-key'], ['indeed', 'missing-key'], ['google-jobs', 'missing-key'],
+  ]);
+  assert.deepEqual(publish([], only('careerlink', 'google-jobs')).jobs.sources.length, 4);
+  const never = { sources: { 'google-jobs': { status: 'missing-key', lastOkAt: null } } };
+  assert.deepEqual(publish([], only('careerlink', 'google-jobs'), never).jobs.sources.map(({ id }) => id), ['careerlink']);
 });
 
 test('xuất bản: bỏ tin hết hạn, tin ngoài vùng, giữ tin làm từ xa', () => {
@@ -137,17 +175,27 @@ test('kho tin: khi nào thì đóng tin', () => {
   assert.equal(close(record({ closedAt: '2026-01-01' })), undefined, 'đóng quá lâu thì xoá hẳn');
 });
 
-test('từ khoá: đúng mảng đi trước, không lặp, chia lượt theo hạn mức', () => {
+test('từ khoá: đúng mảng đi trước, không lặp', () => {
   const queries = planQueries(config.categories);
   assert.equal(new Set(queries.map((query) => query.keyword)).size, queries.length);
   assert.equal(queries.findIndex((query) => query.tier === 'related') > queries.findLastIndex((query) => query.tier === 'core'), true);
 
-  const plan = (turn, budget = 8) => planPlaceQueries({ ...config, budget, turn }).map((query) => `${query.keyword}@${query.location.id}`);
-  assert.equal(plan(0).length, 8);
-  assert.deepEqual(plan(0).slice(0, 6), plan(1).slice(0, 6), 'từ khoá chính luôn chạy');
-  assert.notDeepEqual(plan(0).slice(6), plan(1).slice(6), 'từ khoá phụ thay phiên');
-  assert.equal(plan(0, 4).length, 4);
-  assert.deepEqual(plan(0, 0), []);
+});
+
+test('câu hỏi theo địa điểm: chưa hỏi lâu và từ khoá chính đi trước, câu không ra tin hỏi thưa hơn', () => {
+  const daysAgo = (days, found = 3) => ({ at: new Date(NOW - days * 86_400_000).toISOString(), found });
+  const plan = (history) => planPlaceQueries({ ...config, history, now: NOW }).map((query) => query.key);
+  const all = plan({});
+  assert.deepEqual(all.slice(0, 3), ['android@ha-noi', 'ui ux@ha-noi', 'android@hai-duong']);
+  assert.equal(all.length, 27, 'mỗi từ khoá ở mỗi nơi đúng một lần');
+  assert.equal(new Set(all).size, 27);
+
+  assert.notEqual(plan({ 'android@ha-noi': daysAgo(0) })[0], 'android@ha-noi', 'vừa hỏi xong thì nhường câu khác');
+  const place = (history, key) => plan(history).indexOf(key);
+  const same = Object.fromEntries(all.map((key) => [key, daysAgo(2)]));
+  assert.ok(place({ ...same, 'android@ha-noi': daysAgo(2, 0) }, 'android@ha-noi') > place(same, 'android@ha-noi'));
+  assert.equal(plan({ ...same, 'flutter@hai-phong': daysAgo(30) })[0], 'flutter@hai-phong', 'câu phụ chờ lâu thì cũng tới lượt');
+  assert.ok(!plan({ 'từ khoá đã xoá@ha-noi': daysAgo(9) }).includes('từ khoá đã xoá@ha-noi'));
 });
 
 const http = {};
