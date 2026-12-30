@@ -1,63 +1,85 @@
-import { normalize, squish } from '../../shared/text.js';
-import { attrOf, findAll, findOne, nextOf, parseHtml, textOf } from '../html.js';
-import { parseRelativeDate } from '../normalize/date.js';
+import { normalize, squish, stripMarks } from '../../shared/text.js';
+import { childText, findAll, parseXml } from '../html.js';
+import { vnDate } from '../normalize/date.js';
 
 /**
- * 123job chặn chương trình tự động ở trang chi tiết, nên ở đây chỉ đọc trang kết quả. Vì vậy tin không có
- * lương và hạn nộp.
+ * 123job chặn chương trình tự động ở các trang web của họ, nhưng mở sẵn kênh RSS cho việc này. Kênh chỉ có tin
+ * đăng trong ba ngày gần nhất và nhiều nhất 100 tin, không có lương và hạn nộp.
  */
 
 const ORIGIN = 'https://123job.vn';
+const FULL_FEED = 100;
 
 /** Trang này gom cả bài đăng trên mạng xã hội, đứng tên cá nhân và không kiểm chứng được. Chỉ nhận tin của tổ chức. */
 const ORGANIZATION =
-  /\b(cong ty|cty|tap doan|ngan hang|he thong|trung tam|dai hoc|cao dang|hoc vien|benh vien|group|bank|corp|corporation|company|jsc|ltd|llc|inc|holdings?)\b/;
+  /\b(cong ty|cty|tnhh|tap doan|ngan hang|he thong|trung tam|dai hoc|cao dang|hoc vien|benh vien|group|\w*bank|corp|corporation|company|jsc|ltd|llc|inc|holdings?)\b/;
 export const isOrganization = (name) => ORGANIZATION.test(normalize(name));
 
 const dashed = (text) => squish(text).replace(/ /g, '-');
-const searchUrl = (keyword, location) =>
-  `${ORIGIN}/${encodeURIComponent(`việc-làm-${dashed(keyword)}-tại-${dashed(location.name)}`)}`;
+const feedUrl = (location, keyword) =>
+  `${ORIGIN}/rss/index?q=${encodeURIComponent(`việc-làm-${keyword ? `${dashed(keyword)}-` : ''}tại-${dashed(location.name)}`)}`;
 
-/** "Ba Đình, Hà Nội; Quận 1, Hồ Chí Minh" → hai nơi. */
-const parsePlaces = (text) =>
-  text.split(';').map((part) => {
-    const comma = part.lastIndexOf(',');
-    return { ward: part.slice(0, Math.max(comma, 0)), region: part.slice(comma + 1) };
+/** Link trong RSS bị thiếu dấu gạch và không mở được, nên dựng lại từ tên việc đúng theo cách của 123job. */
+function jobUrl(title, id) {
+  const slug = stripMarks(title).toLowerCase().replace(/[^a-z0-9\s-]/g, '').trim().replace(/[\s-]+/g, '-');
+  return `${ORIGIN}/viec-lam/${slug}-${id}`;
+}
+
+/** Nơi làm việc nằm trong các link kèm theo: ".../việc-làm-tại-Quận-Ba-Đình,Hà-Nội". */
+function parsePlaces(description) {
+  const places = [...description.matchAll(/việc-làm-tại-([^&#'"<\s]+)/g)].map(([, name]) => {
+    const [region, ...ward] = name.replace(/-/g, ' ').split(',').reverse();
+    return { ward: ward.reverse().join(', '), region };
   });
+  // Đã có quận thì bỏ mục chỉ ghi tên tỉnh, thành phố đó.
+  return places.filter(({ ward, region }) => ward || !places.some((other) => other.ward && other.region === region));
+}
 
-/** known: các tin đã lưu, để "3 tuần trước" không làm ngày đăng trôi theo ngày lấy tin. */
-export function parseList(html, today, known = new Map()) {
-  return findAll(parseHtml(html), '[data-job-id]').map((button) => {
-    const card = button.parent;
-    const link = findOne(card, 'a');
-    const company = findOne(card, 'p');
-    const id = attrOf(button, 'data-job-id');
-    const posted = findAll(card, 'span').map(textOf).find((text) => text.startsWith('Đăng:'));
+export function parseFeed(xml) {
+  return findAll(parseXml(xml), 'item').map((item) => {
+    const read = (name) => childText(item, name);
+    const id = read('guid').split(':').at(-1);
+    const company = read('source');
+    const title = read('title');
+    const name = title.endsWith(` - ${company}`) ? title.slice(0, -company.length - 3).trim() : title;
+    const description = read('description');
+    const time = Date.parse(read('pubDate'));
     return {
       id,
-      url: attrOf(link, 'href'),
-      title: textOf(link),
-      company: textOf(company).replace(/\b(tnhh|mtv|cp|jsc)\b/gi, (word) => word.toUpperCase()),
-      places: parsePlaces(textOf(findAll(nextOf(company, 'div'), 'span').at(-1))),
-      postedAt: parseRelativeDate(posted, today, known.get(`123job:${id}`)?.postedAt),
+      url: jobUrl(name, id),
+      title: name,
+      company: company.replace(/\b(tnhh|mtv|cp|jsc)\b/gi, (word) => word.toUpperCase()),
+      places: parsePlaces(description),
+      description: description.split('xem thêm')[0],
+      postedAt: time ? vnDate(time) : null,
+      time,
+      // Tin do nhà tuyển dụng tự đăng thì có link tới trang công ty.
+      trusted: isOrganization(company) || /việc-làm-(?!tại-)/.test(description),
     };
   });
 }
 
 export async function collect(ctx) {
   const jobs = new Map();
-  // Chỉ tìm bằng từ khoá đúng mảng để giữ số lượt truy cập ít.
-  for (const { keyword } of ctx.queries.filter((query) => query.tier === 'core')) {
-    for (const location of ctx.locations) {
-      const html = await ctx.attempt(() =>
-        ctx.http.getText(searchUrl(keyword, location)).catch((error) => {
-          if (error.status === 404) return '';
-          throw error;
-        }),
-      );
-      for (const job of parseList(html, ctx.today, ctx.known)) jobs.set(job.id, job);
-    }
+  const read = async (location, keyword) => {
+    const xml = await ctx.attempt(() =>
+      ctx.http.getText(feedUrl(location, keyword)).catch((error) => {
+        // Không có tin nào khớp thì trang trả về 404.
+        if (error.status === 404) return '';
+        throw error;
+      }),
+    );
+    const items = parseFeed(xml);
+    for (const job of items) jobs.set(job.id, job);
+    return items;
+  };
+  for (const location of ctx.locations) {
+    const items = await read(location);
+    // Kênh chung chưa đầy, hoặc nối được với lần đọc trước, thì đã gom hết tin mới ở nơi này.
+    const oldest = Math.min(...items.map((job) => job.time));
+    if (items.length < FULL_FEED || oldest <= Date.parse(ctx.lastOkAt)) continue;
+    for (const { keyword } of ctx.queries) await read(location, keyword);
   }
   ctx.stats.scanned += jobs.size;
-  for (const job of jobs.values()) if (isOrganization(job.company) && ctx.isWanted(job)) ctx.add(job);
+  for (const { trusted, time, ...job } of jobs.values()) if (trusted && ctx.isWanted(job)) ctx.add(job);
 }

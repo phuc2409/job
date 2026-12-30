@@ -45,18 +45,14 @@ const UNITS = [
   [/ngay|day/, 1],
 ];
 
-/**
- * "3 ngày trước", "2 weeks ago", "hôm qua" → YYYY-MM-DD, tính từ hôm nay. Tuần và tháng chỉ là ước chừng: nếu
- * ngày đã lưu (known) vẫn nằm trong khoảng đó thì giữ nguyên, không thì mỗi lần đọc lại ngày đăng sẽ bị trôi.
- */
-export function parseRelativeDate(value, today, known = null) {
+/** "3 ngày trước", "2 weeks ago", "hôm qua" → YYYY-MM-DD, tính từ hôm nay. */
+export function parseRelativeDate(value, today) {
   const text = stripMarks(value).toLowerCase();
   if (!text) return null;
   const unit = UNITS.find(([pattern]) => pattern.test(text));
   if (!unit) return null;
   const count = Number(text.match(/\d+/)?.[0] ?? 1);
-  const date = addDays(today, -count * unit[1]);
-  return known && known < date && daysBetween(known, date) < unit[1] ? known : date;
+  return addDays(today, -count * unit[1]);
 }
 
 /** Thứ Hai đầu tuần của một ngày. */

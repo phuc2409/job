@@ -192,7 +192,7 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
-  min-height: 34px;
+  min-height: 29px;
   font-size: 15.5px;
   cursor: pointer;
 }

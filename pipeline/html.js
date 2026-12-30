@@ -9,12 +9,15 @@ import { squish } from '../shared/text.js';
  */
 
 export const parseHtml = (html) => parseDocument(String(html ?? ''));
+export const parseXml = (xml) => parseDocument(String(xml ?? ''), { xmlMode: true });
 
 export const findAll = (node, selector) => (node ? selectAll(selector, node) : []);
 export const findOne = (node, selector) => (node ? selectOne(selector, node) : null);
 
 export const attrOf = (node, name) => node?.attribs?.[name];
 export const textOf = (node) => (node ? squish(textContent(node)) : '');
+/** Chữ trong thẻ con của một tệp XML, nơi tên thẻ phân biệt chữ hoa và chữ thường. */
+export const childText = (node, name) => textOf(node.children.find((child) => child.name === name));
 
 const matching = (node, selector) => (node && is(node, selector) ? node : null);
 

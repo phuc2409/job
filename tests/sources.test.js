@@ -5,11 +5,13 @@ import { BlockedError, HttpError } from '../pipeline/http.js';
 import { htmlToText } from '../pipeline/html.js';
 import { readJobPosting } from '../pipeline/job-posting.js';
 import { safeUrl, toRecord } from '../pipeline/record.js';
+import { buildPublicData } from '../pipeline/publish.js';
 import { collectAll } from '../pipeline/run.js';
-import { isOrganization, parseList as job123List } from '../pipeline/sources/123job.js';
+import { isOrganization, parseFeed as job123Feed } from '../pipeline/sources/123job.js';
 import { parseList as careerlinkList } from '../pipeline/sources/careerlink.js';
 import { parseList as careervietList } from '../pipeline/sources/careerviet.js';
 import { parseJob as googleJob } from '../pipeline/sources/google-jobs.js';
+import { parseJob as himalayaJob } from '../pipeline/sources/himalayas.js';
 import { parseJob as joobleJob } from '../pipeline/sources/jooble.js';
 import { parseList as saraminList } from '../pipeline/sources/saramin.js';
 import { parseJob as vnwJob } from '../pipeline/sources/vietnamworks.js';
@@ -77,55 +79,117 @@ test('VietnamWorks: đọc dữ liệu tìm kiếm, kể cả khi thiếu jobUrl
   assert.equal(vnwJob({ ...raw, isSalaryVisible: false }).salary, null);
 });
 
-const card123 = ({ id, title, company, place, posted }) => `<div class="relative flex"><img src="/x.png"><div>
-  <div><a href="https://123job.vn/viec-lam/tin-${id}">${title}</a></div><p>${company}</p>
-  <div><span><svg></svg><span>__</span></span><span>·</span><span><svg></svg>${place}</span></div>
-  <div><span>Đăng: ${posted}</span><span>·</span><button><span>xem thêm</span></button></div></div><button data-job-id="${id}"></button></div>`;
+const item123 = ({ id, title = 'Android Developer', company = 'Công Ty A', places = ['Hà-Nội'], time = NOW, about = '' }) => {
+  const link = (path) => `&amp;lt;a href=&amp;#039;https://123job.vn/việc-làm-${path}&amp;#039;&amp;gt;xem&amp;lt;/a&amp;gt; &amp;amp;nbsp;`;
+  return `<item><title>${title} - ${company}</title><link>https://123job.vn/viec-lamhong-${id}</link><source>${company}</source>
+    <guid isPermaLink="false">https://123job.vn:jobs:${id}</guid><pubDate>${new Date(time).toUTCString()}</pubDate>
+    <description>Dùng Figma mỗi ngày... xem thêm ${about && link(about)}${places.map((place) => link(`tại-${place}`)).join('')}</description></item>`;
+};
+const feed123 = (items) => `<?xml version="1.0" encoding="UTF-8" ?><rss version="2.0"><channel><title>Việc làm</title>${items.map(item123).join('')}</channel></rss>`;
 
-test('123job: đọc trang kết quả, ngày đăng không trôi theo ngày lấy tin', () => {
-  const html = [
-    { id: 1, title: 'UI/UX Designer', company: 'Công Ty Tnhh Amobear Việt Nam', place: 'Hà Nội', posted: '2 tuần trước' },
-    { id: 2, title: 'Android Developer', company: 'Woori Bank', place: 'Ba Đình, Hà Nội; Quận 1, Hồ Chí Minh', posted: '9 giờ trước' },
-  ].map(card123).join('');
-  const [first, second] = job123List(html, TODAY, new Map([['123job:1', { postedAt: '2026-12-10' }]]));
+test('123job: đọc kênh RSS, dựng lại link và nơi làm việc', () => {
+  const [first, person, linked] = job123Feed(feed123([
+    { id: 'g9d1Qy6brk', title: 'UI/UX Designer (Mobile &amp; Web)', company: 'Công Ty Tnhh A&amp;B', places: ['Hà-Nội', 'Quận-Ba-Đình,Hà-Nội', 'Hồ-Chí-Minh'] },
+    { id: 'x1', title: 'Nhân Viên Thiết Kế Đồ Họa', company: 'Nguyễn Huyền' },
+    { id: 'x2', company: 'Shinhan Ds', about: 'shinhan-ds' },
+  ]));
   assert.deepEqual(first, {
-    id: '1',
-    url: 'https://123job.vn/viec-lam/tin-1',
-    title: 'UI/UX Designer',
-    company: 'Công Ty TNHH Amobear Việt Nam',
-    places: [{ ward: '', region: 'Hà Nội' }],
-    postedAt: '2026-12-10',
+    id: 'g9d1Qy6brk',
+    // Đúng như link thật: 123job bỏ hẳn dấu "/" chứ không đổi thành gạch ngang.
+    url: 'https://123job.vn/viec-lam/uiux-designer-mobile-web-g9d1Qy6brk',
+    title: 'UI/UX Designer (Mobile & Web)',
+    company: 'Công Ty TNHH A&B',
+    places: [{ ward: 'Quận Ba Đình', region: 'Hà Nội' }, { ward: '', region: 'Hồ Chí Minh' }],
+    description: 'Dùng Figma mỗi ngày... ',
+    postedAt: TODAY,
+    time: NOW,
+    trusted: true,
   });
-  assert.equal(second.postedAt, TODAY);
-  assert.deepEqual(second.places.map((place) => [place.ward.trim(), place.region.trim()]), [['Ba Đình', 'Hà Nội'], ['Quận 1', 'Hồ Chí Minh']]);
+  assert.equal(person.url, 'https://123job.vn/viec-lam/nhan-vien-thiet-ke-do-hoa-x1');
+  assert.deepEqual([person.trusted, linked.trusted], [false, true], 'không rõ là tổ chức thì phải có link trang công ty');
+  assert.deepEqual(job123Feed(''), []);
 });
 
 test('123job: chỉ nhận tin đứng tên tổ chức', () => {
-  for (const name of ['Công Ty Cổ Phần Techlead', 'Geleximco Group', 'Hệ Thống Giáo Dục Edufit', 'Ngân Hàng TMCP Sài Gòn']) assert.ok(isOrganization(name), name);
+  for (const name of ['Công Ty Cổ Phần Techlead', 'Geleximco Group', 'Hệ Thống Giáo Dục Edufit', 'Ngân Hàng TMCP Sài Gòn', 'Vpbank']) assert.ok(isOrganization(name), name);
   for (const name of ['Nguyễn Huyền', 'Trương Văn Trường', 'Tuyển Dụng News', 'Designer', 'Nhà Tuyển Dụng', '']) assert.ok(!isOrganization(name), name);
 });
 
-test('123job: tìm theo từng địa điểm bằng từ khoá chính, không mở trang chi tiết', async () => {
+test('123job: kênh chung đã gom hết tin mới thì thôi, chưa hết mới hỏi theo từng từ khoá', async () => {
+  const HOUR = 3_600_000;
+  const crowd = (oldest, place) => Array.from({ length: 100 }, (_, index) => ({ id: `${place}${index}`, title: 'Kế toán', places: [place], time: NOW - (oldest * HOUR * index) / 99 }));
+  const run = async (lastOkAt) => {
+    const asked = [];
+    const { store, report } = await collectAll({
+      config: { ...config, categories: [config.categories[0]], sources: [{ id: '123job', name: '123job', via: 'web', enabled: true }] },
+      store: storeWith([], { sources: { '123job': { status: 'ok', lastOkAt } } }), state: {}, now: NOW,
+      http: {
+        async getText(url) {
+          const query = new URL(url).searchParams.get('q').replace('việc-làm-', '');
+          asked.push(query);
+          if (query === 'tại-Hà-Nội') return feed123([...crowd(3, 'Hà-Nội')]);
+          if (query === 'tại-Hải-Phòng') return feed123([...crowd(27, 'Hải-Phòng')]);
+          if (query === 'tại-Hải-Dương') return feed123([{ id: 'hd', places: ['Hải-Dương'] }]);
+          if (query === 'android-tại-Hà-Nội') return feed123([{ id: 'hn' }, { id: 'rieng', company: 'Minh Ngoc' }]);
+          throw new HttpError(404, url);
+        },
+      },
+    });
+    return { asked, keys: store.records.map((item) => item.key).sort(), status: report.results[0].status };
+  };
+  const words = ['android', 'kotlin', 'mobile-developer', 'flutter', 'ios'];
+  const usual = await run(new Date(NOW - 4 * HOUR).toISOString());
+  assert.deepEqual(usual.asked, ['tại-Hà-Nội', ...words.map((word) => `${word}-tại-Hà-Nội`), 'tại-Hải-Dương', 'tại-Hải-Phòng']);
+  assert.deepEqual(usual.keys, ['123job:hd', '123job:hn']);
+  assert.equal(usual.status, 'ok', 'từ khoá không có tin nào không phải là lỗi');
+  // Lần đầu, hoặc sau khi nghỉ lâu, thì Hải Phòng cũng phải hỏi theo từ khoá.
+  assert.equal((await run(null)).asked.length, 3 + 2 * words.length);
+  assert.equal((await run(new Date(NOW - 40 * HOUR).toISOString())).asked.length, 3 + 2 * words.length);
+});
+
+const himalayan = (slug, extra = {}) => ({
+  title: 'Android Developer', companyName: 'ELSA', guid: `https://himalayas.app/companies/elsa/jobs/${slug}`,
+  applicationLink: `https://himalayas.app/companies/elsa/jobs/${slug}?utm_source=api`, description: '<p>Dùng <b>Kotlin</b></p>',
+  minSalary: null, maxSalary: null, currency: null, salaryPeriod: 'annual', pubDate: NOW / 1000, expiryDate: NOW / 1000 + 30 * 86_400, ...extra,
+});
+
+test('Himalayas: đọc tin, giữ nguyên link ứng tuyển, lương quy về tháng', () => {
+  const pay = (minSalary, maxSalary, currency, salaryPeriod) => himalayaJob(himalayan('a', { minSalary, maxSalary, currency, salaryPeriod })).salary;
+  const job = himalayaJob(himalayan('android-developer'));
+  assert.equal(job.id, 'elsa.android-developer');
+  assert.equal(job.url, 'https://himalayas.app/companies/elsa/jobs/android-developer?utm_source=api');
+  assert.equal(job.remote, true);
+  assert.deepEqual([job.postedAt, job.expiresAt, job.salary], [TODAY, '2027-01-27', null]);
+  assert.deepEqual(pay(48000, 60000, 'USD', 'annual'), { min: 4000, max: 5000, currency: 'USD' });
+  assert.deepEqual(pay(1800, 2300, 'USD', 'monthly'), { min: 1800, max: 2300, currency: 'USD' });
+  assert.equal(pay(1000, 1500, 'USD', 'annual'), null, 'chọn nhầm kỳ lương');
+  assert.equal(pay(400, 500, 'USD', 'weekly'), null, 'không quy đổi được chắc chắn');
+  assert.equal(pay(1000, 2000, 'GBP', 'monthly'), null);
+});
+
+test('Himalayas: hỏi bằng từ khoá tiếng Anh, đọc tới khi hết trang, tin hiện ở mục làm từ xa', async () => {
   const asked = [];
-  const html = [
-    { id: 1, title: 'Android Developer', company: 'Công Ty A', place: 'Hà Nội', posted: 'Hôm qua' },
-    { id: 2, title: 'Android Developer', company: 'Minh Ngoc', place: 'Hà Nội', posted: '3 tuần trước' },
-    { id: 3, title: 'Kế toán', company: 'Công Ty B', place: 'Hà Nội', posted: 'Hôm qua' },
-  ].map(card123).join('');
+  const [android] = config.categories;
+  const categories = [{ ...android, keywords: { core: ['android', 'kotlin', 'lập trình android'], related: ['flutter'] } }];
+  const settings = { ...config, categories, sources: [{ id: 'himalayas', name: 'Himalayas', homepage: 'https://himalayas.app', via: 'web', enabled: true }] };
+  const pages = { android: [['a', 'b'], ['b', 'c'], ['d'], ['e']], kotlin: [], flutter: [['f'], ['g']] };
   const { store, report } = await collectAll({
-    config: { ...config, categories: [config.categories[0]], sources: [{ id: '123job', name: '123job', via: 'web', enabled: true }] },
-    store: storeWith([]), state: {}, now: NOW,
+    config: settings, store: storeWith([]), state: {}, now: NOW,
     http: {
-      async getText(url) {
-        asked.push(decodeURIComponent(new URL(url).pathname));
-        if (url.endsWith(encodeURIComponent('Hải-Dương'))) throw new HttpError(404, 'x');
-        return html;
+      async getJson(url) {
+        const { searchParams } = new URL(url);
+        const [q, page] = [searchParams.get('q'), Number(searchParams.get('page'))];
+        asked.push(`${q} ${page}`);
+        assert.deepEqual([searchParams.get('country'), searchParams.get('ai_training')], ['VN', 'hide']);
+        return { jobs: (pages[q][page - 1] ?? []).map((slug) => himalayan(slug, slug === 'd' ? { title: 'Accountant' } : { companyName: slug })) };
       },
     },
   });
-  assert.deepEqual(asked, ['android', 'kotlin'].flatMap((word) => ['Hà-Nội', 'Hải-Dương', 'Hải-Phòng'].map((place) => `/việc-làm-${word}-tại-${place}`)));
+  assert.deepEqual(asked, ['android 1', 'android 2', 'android 3', 'kotlin 1', 'flutter 1']);
   assert.equal(report.results[0].status, 'ok');
-  assert.deepEqual(store.records.map((item) => item.key), ['123job:1']);
+  assert.deepEqual(store.records.map((item) => item.key).sort(), ['a', 'b', 'c', 'f'].map((slug) => `himalayas:elsa.${slug}`));
+  const { jobs } = buildPublicData({ config: settings, store, now: NOW }).jobs;
+  assert.ok(jobs.every((job) => job.remote && !job.locations.length && job.links[0].source === 'himalayas'));
 });
 
 test('Jooble và Google Jobs: đọc kết quả API', () => {

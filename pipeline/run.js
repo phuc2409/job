@@ -120,6 +120,8 @@ export async function collectAll({ config, store, state, env = {}, http, now = D
       const keep = (record) => records.set(record.key, { ...record, lastSeenAt: nowIso });
       const ctx = {
         queries, locations, sources, http, classifier, locator, collecting, known, stats, apiKey, nowIso, today, keep,
+        /** Lần gần nhất nguồn này đọc được, null nếu chưa bao giờ. */
+        lastOkAt: store.sources[source.id]?.lastOkAt ?? null,
         add(item) {
           const record = toRecord(source.id, item, { classifier, nowIso });
           if (record) records.set(record.key, record);

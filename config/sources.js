@@ -5,7 +5,7 @@
  * ngay ở lần xuất bản kế tiếp, không cần chờ lần lấy tin sau.
  *
  *   id       Trùng với tên tệp trong pipeline/sources/.
- *   via      'web': đọc trang công khai.   'api': dùng API, cần khoá đặt trong biến môi trường env.
+ *   via      'web': đọc trang công khai, kênh RSS hoặc API mở.   'api': API cần khoá, đặt trong biến môi trường env.
  *   sites    (tuỳ chọn) Các trang có tin đi qua nguồn này. Mỗi trang hiện thành một nguồn riêng trong bộ
  *            lọc và có công tắc enabled riêng. Thêm trang mới chỉ cần thêm một dòng.
  *   terms    Ghi chú về điều khoản của nguồn, để bạn cân nhắc khi bật hoặc tắt.
@@ -82,9 +82,17 @@ export const sources = [
     homepage: 'https://123job.vn',
     via: 'web',
     enabled: true,
-    // Kết quả xếp theo độ khớp, tin có thể tạm khuất dù vẫn đang tuyển, nên phải chờ lâu hơn mới coi là đã đóng.
-    closeAfterMissingDays: 10,
+    // Đọc qua kênh RSS, chỉ có tin đăng trong ba ngày gần nhất. Không thấy nữa chưa phải là đã đóng, nên giữ ba tuần.
+    closeAfterMissingDays: 21,
     terms: 'Cấm sao chép, phân phối khi chưa có văn bản đồng ý. Bật theo lựa chọn của chủ trang.',
+  },
+  {
+    id: 'himalayas',
+    name: 'Himalayas',
+    homepage: 'https://himalayas.app',
+    via: 'web',
+    enabled: true,
+    terms: 'API mở, việc làm từ xa. Cho phép hiển thị lại nếu giữ nguyên link, ghi rõ nguồn và không chuyển tin cho trang khác.',
   },
 ];
 

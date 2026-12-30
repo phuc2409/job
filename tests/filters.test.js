@@ -67,6 +67,10 @@ test('khi không có kết quả, chỉ gợi ý cách thật sự ra tin', () =
   const ideas = Object.fromEntries(suggestChanges(jobs, filters, context).map((idea) => [idea.id, idea.count]));
   assert.deepEqual(ideas, { related: 1, remote: 1, 'at-ha-noi': 1, 'at-hai-phong': 1 });
   for (const idea of suggestChanges(jobs, filters, context)) assert.equal(countWith(jobs, filters, idea.change, context), idea.count);
+  const clearing = (change) => suggestChanges(jobs, { ...defaultFilters, ...change }, context).find((idea) => idea.id === 'clear')?.label;
+  assert.equal(clearing({ sources: ['jooble'] }), 'Bỏ điều kiện nguồn tin');
+  assert.equal(clearing({ salary: '50', days: 1 }), 'Bỏ điều kiện lương và ngày đăng');
+  assert.equal(clearing({}), undefined);
   assert.equal(countActive({ ...defaultFilters, related: true, days: 7 }), 2);
 });
 

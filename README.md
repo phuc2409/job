@@ -162,7 +162,9 @@ Nếu không thấy nút **Import from cURL** thì điền tay:
 
 | Nguồn | Cách lấy | Cần khoá |
 |---|---|---|
-| CareerLink, VietnamWorks, CareerViet, Saramin, 123job | Đọc trang tuyển dụng công khai | Không |
+| CareerLink, VietnamWorks, CareerViet, Saramin | Đọc trang tuyển dụng công khai | Không |
+| 123job | Đọc kênh RSS của họ | Không |
+| Himalayas, chỉ có việc làm từ xa | API mở | Không |
 | Jooble | API chính thức, 100 lượt mỗi ngày | `JOOBLE_API_KEY` |
 | TopCV, Indeed, LinkedIn, ITviec và các trang khác có trên Google Jobs | Dịch vụ SerpApi, 250 lượt mỗi tháng | `SERPAPI_KEY` |
 
@@ -188,7 +190,9 @@ Muốn một trang khác trên Google Jobs cũng hiện thành nguồn riêng tr
 { id: 'glints', name: 'Glints', homepage: 'https://glints.com', enabled: true },
 ```
 
-**Riêng 123job:** trang này chặn chương trình tự động ở trang chi tiết, nên chỉ đọc được trang kết quả. Tin chỉ có ở đây vì vậy thường thiếu lương, hạn nộp và kỹ năng. 123job còn gom cả bài đăng trên mạng xã hội, nên chỉ những tin đứng tên một tổ chức mới được nhận.
+**Riêng 123job:** trang này chặn chương trình tự động, nhưng mở sẵn kênh RSS. Kênh chỉ có tin đăng trong ba ngày gần nhất, không ghi lương và hạn nộp. Mỗi tin được giữ ba tuần kể từ lần cuối thấy trong kênh, nên có thể gặp tin đã tuyển xong. 123job còn gom cả bài đăng trên mạng xã hội, nên chỉ những tin đứng tên một tổ chức mới được nhận.
+
+**Riêng Himalayas:** đây là trang việc làm từ xa quốc tế, ở đây chỉ lấy việc nhận người ở Việt Nam. Tin viết bằng tiếng Anh và chỉ hiện khi bật công tắc **Làm từ xa**. [Điều khoản API](https://himalayas.app/terms#api) cho phép hiển thị lại nếu giữ nguyên link của họ, ghi rõ nguồn và không chuyển tin cho trang khác, kể cả khai báo tin đó với Google Jobs.
 
 ### Về điều khoản của các trang tuyển dụng
 

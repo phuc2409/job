@@ -1,6 +1,6 @@
 import { daysBetween, vnToday } from './format.js';
 import { listSources } from './sources.js';
-import { normalize } from './text.js';
+import { joinVi, normalize } from './text.js';
 
 /** Bộ lọc của trang danh sách việc. Mọi hàm ở đây chỉ tính toán, không đụng tới giao diện. */
 
@@ -192,9 +192,10 @@ export function suggestChanges(jobs, filters, context) {
     if (count > 0) changes.push({ id, label, change, count });
   };
 
-  if (countActive({ ...filters, related: false, remote: false }) > 0) {
-    propose('clear', 'Bỏ các điều kiện lương, kinh nghiệm, ngày đăng', { salary: '', experience: [], days: 0, sources: [] });
-  }
+  const extra = [
+    filters.salary && 'lương', filters.experience.length && 'kinh nghiệm', filters.days && 'ngày đăng', filters.sources.length && 'nguồn tin',
+  ].filter(Boolean);
+  if (extra.length) propose('clear', `Bỏ điều kiện ${joinVi(extra)}`, { salary: '', experience: [], days: 0, sources: [] });
   if (!filters.related) propose('related', 'Hiện cả việc liên quan', { related: true });
   if (!filters.remote) propose('remote', 'Hiện cả việc làm từ xa', { remote: true });
   if (filters.locations.length) {
