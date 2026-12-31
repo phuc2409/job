@@ -1,40 +1,32 @@
 {
   "quota": {
     "google-jobs": {
-      "day": "2026-12-31",
-      "used": 6,
+      "day": "2027-01-01",
+      "used": 7,
       "history": {
-        "android@ha-noi": {
-          "at": "2026-12-30T23:00:44.568Z",
-          "found": 18
-        },
-        "ui ux@ha-noi": {
-          "at": "2026-12-30T23:00:44.568Z",
-          "found": 23
-        },
         "android@hai-duong": {
-          "at": "2026-12-27T23:00:44.568Z",
-          "found": 1
+          "at": "2026-12-31T23:00:58.114Z",
+          "found": 0
         },
         "ui ux@hai-duong": {
-          "at": "2026-12-27T23:00:44.568Z",
-          "found": 1
+          "at": "2026-12-31T23:00:58.114Z",
+          "found": 0
         },
         "android@hai-phong": {
-          "at": "2026-12-27T23:00:44.568Z",
-          "found": 1
+          "at": "2026-12-31T23:00:58.114Z",
+          "found": 0
         },
         "ui ux@hai-phong": {
-          "at": "2026-12-27T23:00:44.568Z",
+          "at": "2026-12-31T23:00:58.114Z",
           "found": 1
         },
         "kotlin@ha-noi": {
-          "at": "2026-12-27T23:00:44.568Z",
-          "found": 1
+          "at": "2026-12-31T23:00:58.114Z",
+          "found": 5
         },
         "ux designer@ha-noi": {
-          "at": "2026-12-27T23:00:44.568Z",
-          "found": 1
+          "at": "2026-12-31T23:00:58.114Z",
+          "found": 18
         },
         "product designer@ha-noi": {
           "at": "2026-12-27T23:00:44.568Z",
@@ -63,6 +55,14 @@
         "product designer@hai-phong": {
           "at": "2026-12-27T23:00:44.568Z",
           "found": 1
+        },
+        "android@ha-noi": {
+          "at": "2026-12-30T23:00:44.568Z",
+          "found": 18
+        },
+        "ui ux@ha-noi": {
+          "at": "2026-12-30T23:00:44.568Z",
+          "found": 23
         },
         "mobile developer@ha-noi": {
           "at": "2026-12-27T23:00:44.568Z",
